@@ -90,6 +90,43 @@ class StaffProvisioningTests(unittest.TestCase):
             account_workflow.mail_ready=old_ready
             account_workflow.send_mail=old_send
 
+    def test_existing_staff_account_can_self_provision_only_own_employee(self):
+        suffix=uuid.uuid4().hex[:8]
+        grade="legacy_staff_"+suffix
+        em="legacy-"+suffix+"@example.invalid"
+        password="ExistingStaffSecret2026!"
+        with TestClient(app,base_url="https://testserver") as admin, TestClient(app,base_url="https://testserver") as staff:
+            result=admin.post("/api/auth/login",json={
+                "email":os.environ["ADMIN_EMAIL"],"password":os.environ["ADMIN_PASSWORD"]})
+            self.assertEqual(result.status_code,200,result.text)
+            self.assertEqual(admin.post("/api/entities/AccessProfile",json={
+                "profile_id":grade,"name":"Personnel existant",
+                "apps":["rhcgesn"],"is_staff":True}).status_code,200)
+            uid=str(uuid.uuid4())
+            from backend.main import db, hash_pw
+            with db() as c:
+                c.execute("""INSERT INTO users (id,email,name,password_hash,role,profile_json,account_status)
+                             VALUES (?,?,?,?,?,?,?)""",
+                          (uid,em,"Compte antérieur",hash_pw(password),"user",
+                           json.dumps({"first_name":"Fatou","last_name":"Traore",
+                                       "grade":grade,"office":"ABIDJAN"}),"active"))
+            self.assertEqual(staff.post("/api/auth/login",json={
+                "email":em,"password":password}).status_code,200)
+            self.assertEqual(staff.post("/api/auth/consent",json={"version":"1"}).status_code,200)
+            self.assertEqual(staff.get("/api/rh/my-employee").status_code,404)
+            created=staff.post("/api/rh/ensure-my-employee",json={})
+            self.assertEqual(created.status_code,200,created.text)
+            self.assertTrue(created.json()["created"])
+            repeat=staff.post("/api/rh/ensure-my-employee",json={})
+            self.assertEqual(repeat.status_code,200,repeat.text)
+            self.assertFalse(repeat.json()["created"])
+            self.assertEqual(repeat.json()["employee_id"],created.json()["employee_id"])
+            personal=staff.get("/api/rh/my-employee")
+            self.assertEqual(personal.status_code,200,personal.text)
+            self.assertEqual(personal.json()["portal_user_id"],uid)
+            self.assertEqual(staff.get("/api/entities/Employee").status_code,403)
+            self.assertEqual(staff.post("/api/admin/accounts/"+uid+"/sync-employee",json={}).status_code,403)
+
     def test_external_profile_never_creates_employee(self):
         suffix=uuid.uuid4().hex[:8]
         grade="external_"+suffix
