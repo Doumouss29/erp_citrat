@@ -1,0 +1,49 @@
+/* CITRAT: un socle visuel commun à tous les espaces internes.
+   Les couleurs d'état (succès/attention/erreur) restent sémantiques. */
+.citrat-workspace {
+  --citrat-navy: #123b83;
+  --citrat-deep: #092b6d;
+  --citrat-sky: #1d95be;
+  --citrat-surface: #ffffff;
+  --citrat-canvas: #f5f8fc;
+  --citrat-border: #dee7f3;
+  --citrat-ink: #1e2a3a;
+  background:var(--citrat-canvas);
+  color:var(--citrat-ink);
+}
+.citrat-workspace [data-shell-main] {
+  background:var(--citrat-canvas);
+  color:var(--citrat-ink);
+}
+.citrat-workspace [data-shell-chrome] header,
+.citrat-workspace header[data-shell-chrome] {
+  background-color:var(--citrat-navy)!important;
+  background-image:linear-gradient(110deg,var(--citrat-deep),var(--citrat-navy))!important;
+}
+.citrat-workspace aside[data-shell-chrome] {
+  background:#fff;
+  border-color:var(--citrat-border);
+}
+.citrat-workspace [data-shell-main] [data-slot="card"],
+.citrat-workspace [data-shell-main] .citrat-panel {
+  background:#fff;
+  color:var(--citrat-ink);
+  border:1px solid var(--citrat-border);
+  border-radius:16px;
+  box-shadow:0 4px 18px rgba(9,43,109,.04);
+}
+.citrat-workspace [data-shell-main] [data-slot="card"] h2,
+.citrat-workspace [data-shell-main] [data-slot="card"] h3 {
+  color:var(--citrat-deep);
+}
+.citrat-workspace [data-shell-main] input:focus-visible,
+.citrat-workspace [data-shell-main] select:focus-visible,
+.citrat-workspace [data-shell-main] button:focus-visible {
+  outline:2px solid #188cbd;outline-offset:2px;
+}
+.citrat-workspace [data-shell-main] .citrat-calendar-day:hover {
+  background:#edf5ff;
+}
+@media (prefers-reduced-motion: reduce){
+  .citrat-workspace * {animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
