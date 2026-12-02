@@ -1,3 +1,4 @@
+import { useRhReferentials } from "@/lib/useRhReferentials";
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -5,92 +6,16 @@ import { Users, ChevronDown, ChevronRight, User, Building2 } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function OrgChart({ employees }) {
-  const [expandedDepts, setExpandedDepts] = useState({
-    direction_generale: true,
-    administratif_financier: true,
-    grand_projet_developpement: true,
-    bureau_abidjan: true,
-    bureau_yamoussoukro: true,
-    bureau_daloa: true,
-    bureau_bouafle: true,
-    bureau_sinfra: true,
-    bureau_issia: true
-  });
-
-  const departments = [
-    { 
-      key: 'direction_generale', 
-      name: 'Direction Générale', 
-      color: 'from-purple-500 to-purple-600',
-      bgColor: 'bg-purple-50',
-      borderColor: 'border-purple-200',
-      textColor: 'text-purple-700'
-    },
-    { 
-      key: 'administratif_financier', 
-      name: 'Administratif & Financier', 
-      color: 'from-blue-500 to-blue-600',
-      bgColor: 'bg-blue-50',
-      borderColor: 'border-blue-200',
-      textColor: 'text-blue-700'
-    },
-    { 
-      key: 'grand_projet_developpement', 
-      name: 'Grand Projet & Développement', 
-      color: 'from-green-500 to-green-600',
-      bgColor: 'bg-green-50',
-      borderColor: 'border-green-200',
-      textColor: 'text-green-700'
-    },
-    { 
-      key: 'bureau_abidjan', 
-      name: 'Bureau Abidjan', 
-      color: 'from-cyan-500 to-cyan-600',
-      bgColor: 'bg-cyan-50',
-      borderColor: 'border-cyan-200',
-      textColor: 'text-cyan-700'
-    },
-    { 
-      key: 'bureau_yamoussoukro', 
-      name: 'Bureau Yamoussoukro', 
-      color: 'from-teal-500 to-teal-600',
-      bgColor: 'bg-teal-50',
-      borderColor: 'border-teal-200',
-      textColor: 'text-teal-700'
-    },
-    { 
-      key: 'bureau_daloa', 
-      name: 'Bureau Daloa', 
-      color: 'from-emerald-500 to-emerald-600',
-      bgColor: 'bg-emerald-50',
-      borderColor: 'border-emerald-200',
-      textColor: 'text-emerald-700'
-    },
-    { 
-      key: 'bureau_bouafle', 
-      name: 'Bureau Bouaflé', 
-      color: 'from-orange-500 to-orange-600',
-      bgColor: 'bg-orange-50',
-      borderColor: 'border-orange-200',
-      textColor: 'text-orange-700'
-    },
-    { 
-      key: 'bureau_sinfra', 
-      name: 'Bureau Sinfra', 
-      color: 'from-pink-500 to-pink-600',
-      bgColor: 'bg-pink-50',
-      borderColor: 'border-pink-200',
-      textColor: 'text-pink-700'
-    },
-    { 
-      key: 'bureau_issia', 
-      name: 'Bureau Issia', 
-      color: 'from-rose-500 to-rose-600',
-      bgColor: 'bg-rose-50',
-      borderColor: 'border-rose-200',
-      textColor: 'text-rose-700'
-    }
-  ];
+  const [expandedDepts, setExpandedDepts] = useState({});
+  const { departments: configuredDepartments, loading: departmentsLoading, error: departmentsError } = useRhReferentials();
+  const departments = configuredDepartments.map(row => ({
+    key: row.value,
+    name: row.label,
+    color: "from-[#123B83] to-[#188CB4]",
+    bgColor: "bg-[#EEF5FD]",
+    borderColor: "border-[#D8E6F5]",
+    textColor: "text-[#123B83]"
+  }));
 
   const toggleDepartment = (deptKey) => {
     setExpandedDepts(prev => ({
@@ -146,6 +71,11 @@ export default function OrgChart({ employees }) {
       </CardHeader>
       <CardContent className="p-6">
         <div className="space-y-4">
+          {departmentsLoading && <p className="text-sm text-slate-500">Chargement des départements CITRAT…</p>}
+          {departmentsError && <p role="alert" className="text-sm text-red-700">{departmentsError}</p>}
+          {!departmentsLoading && !departmentsError && departments.length === 0 && (
+            <p className="text-sm text-slate-600">Aucun département configuré dans Administration.</p>
+          )}
           {departments.map((dept) => {
             const deptEmployees = getEmployeesByDepartment(dept.key)
               .sort((a, b) => getPositionPriority(a.position) - getPositionPriority(b.position));
@@ -158,7 +88,7 @@ export default function OrgChart({ employees }) {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="border-l-4 rounded-r-2xl overflow-hidden shadow-lg"
-                style={{ borderColor: dept.color.split(' ')[1].replace('to-', '') }}
+                style={{ borderColor: '#1D95BE' }}
               >
                 <div
                   className={`cursor-pointer transition-all duration-200 hover:shadow-xl ${dept.bgColor} border ${dept.borderColor}`}
@@ -180,7 +110,7 @@ export default function OrgChart({ employees }) {
                       <Badge className={`${dept.bgColor} ${dept.textColor} border ${dept.borderColor} text-sm px-3 py-1`}>
                         {deptEmployees.length}
                       </Badge>
-                      {expandedDepts[dept.key] ? (
+                      {expandedDepts[dept.key] !== false ? (
                         <ChevronDown className="w-6 h-6 text-slate-600" />
                       ) : (
                         <ChevronRight className="w-6 h-6 text-slate-600" />
@@ -190,7 +120,7 @@ export default function OrgChart({ employees }) {
                 </div>
 
                 <AnimatePresence>
-                  {expandedDepts[dept.key] && (
+                  {expandedDepts[dept.key] !== false && (
                     <motion.div
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
