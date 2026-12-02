@@ -7,7 +7,7 @@ import json
 import logging
 import os
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from backend.main import db
 from backend.account_workflow import mail_ready, send_mail
 
@@ -39,7 +39,7 @@ def reserve():
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         current=datetime.now(timezone.utc)
-        rows=c.execute("SELECT id,payload FROM records WHERE entity='Notification' ORDER BY created_date LIMIT 200").fetchall()
+        rows=c.execute("SELECT id,payload FROM records WHERE entity='Notification' ORDER BY created_date").fetchall()
         candidates=[]
         for row in rows:
             data=json.loads(row["payload"])
