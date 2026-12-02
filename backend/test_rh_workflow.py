@@ -63,6 +63,15 @@ class RhWorkflowMigrationTests(unittest.TestCase):
                 created=response.json()["data"]["record"]
                 self.assertEqual(created["status"],"pending_review")
                 self.assertEqual(created["total_days"],3)
+                inbox=manager.get("/api/entities/Notification")
+                self.assertEqual(inbox.status_code,200,inbox.text)
+                self.assertTrue(any(x.get("related_id")==created["id"] for x in inbox.json()))
+                self.assertFalse(any(x.get("related_id")==created["id"] for x in outsider.get("/api/entities/Notification").json()))
+                notice=next(x for x in inbox.json() if x.get("related_id")==created["id"])
+                self.assertEqual(manager.patch("/api/entities/Notification/"+notice["id"],
+                    json={"is_read":True}).status_code,200)
+                self.assertEqual(outsider.patch("/api/entities/Notification/"+notice["id"],
+                    json={"is_read":True}).status_code,403)
                 rid=created["id"]
                 self.assertEqual(outsider.post("/api/functions/rhRequest",json={
                     "action":"review","kind":"leave","id":rid,"approved":True}).status_code,403)
@@ -74,6 +83,8 @@ class RhWorkflowMigrationTests(unittest.TestCase):
                     "action":"review","kind":"leave","id":rid,"approved":True,"comment":"Validé"})
                 self.assertEqual(decision.status_code,200,decision.text)
                 self.assertEqual(decision.json()["data"]["record"]["status"],"approved")
+                employee_inbox=agent.get("/api/entities/Notification")
+                self.assertTrue(any(x.get("related_id")==rid for x in employee_inbox.json()))
                 self.assertEqual(manager.post("/api/functions/rhRequest",json={
                     "action":"review","kind":"leave","id":rid,"approved":True}).status_code,409)
                 employee_now=admin.get("/api/entities/Employee/"+employee.json()["id"])
