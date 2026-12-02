@@ -177,15 +177,37 @@ def workflow(db,current,body):
                 employee=employee_for(c,current)
             if employee.get("is_active") is False:
                 raise HTTPException(409,"Fiche employé inactive")
-            _,_,days=valid_dates(kind,raw)
+            start_day,end_day,days=valid_dates(kind,raw)
+            # Contrôle métier côté serveur : deux demandes actives ne doivent
+            # pas réserver simultanément la même période pour le même salarié.
+            for request_entity in ("LeaveRequest","Absence"):
+                for _,existing in read_rows(c,request_entity):
+                    if existing.get("employee_id") != employee["id"]:
+                        continue
+                    if existing.get("status") not in (*STATE_LEVELS,"approved","pending"):
+                        continue
+                    try:
+                        old_start=date.fromisoformat(str(existing.get("start_date") or ""))
+                        old_end=date.fromisoformat(str(existing.get("end_date") or ""))
+                    except ValueError:
+                        continue
+                    if start_day<=old_end and end_day>=old_start:
+                        raise HTTPException(409,"Une demande déjà active chevauche ces dates")
             if kind=="leave":
                 leave_type=raw.get("leave_type") or "annuel"
                 period=raw.get("leave_period") or "individuel"
                 if leave_type not in LEAVE_TYPES or period not in ("individuel","collectif","maternite","decembre"):
                     raise HTTPException(422,"Type ou période de congé invalide")
+                key=("remaining_december_days" if period in ("collectif","decembre")
+                     else "remaining_year_days")
+                if employee.get(key) is not None and days>float(employee[key]):
+                    raise HTTPException(409,"Solde de congés insuffisant")
             else:
                 if (raw.get("absence_type") or "autre") not in ABSENCE_TYPES:
                     raise HTTPException(422,"Type d'absence invalide")
+                limit=employee.get("absence_days_entitlement")
+                if limit is not None and days+float(employee.get("absence_days_used") or 0)>float(limit):
+                    raise HTTPException(409,"Plafond d'absences dépassé")
             state,configured,chain=initial_review_state(cfg,employee,current)
             record={k:v for k,v in raw.items() if k in VALID_FIELDS}
             record.update({
@@ -258,7 +280,14 @@ def workflow(db,current,body):
                                        (str(item.get("employee_id") or ""),)).fetchone()
                 if employee_row:
                     emp=json.loads(employee_row["payload"])
-                    balance_apply(c,{**emp,"id":item["employee_id"]},kind,item)
+                    _,_,validated_days=valid_dates(kind,item)
+                    balance_apply(c,{**emp,"id":item["employee_id"]},kind,
+                                  {**item,"total_days":validated_days})
+        if updates.get("status")=="approved":
+            # Never trust stored total_days from historical imported records.
+            _,_,counted=valid_dates(kind,item)
+            if counted!=item.get("total_days"):
+                updates["total_days"]=counted
         updated={**item,**updates}
         write_row(c,entity,rid,updated)
         c.execute("COMMIT")
