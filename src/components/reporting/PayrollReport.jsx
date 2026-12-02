@@ -1,3 +1,4 @@
+import { useRhReferentials } from "@/lib/useRhReferentials";
 import MonthInput from "@/components/shared/MonthInput";
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,13 +17,7 @@ export default function PayrollReport({ employees, absences, leaves, workLogs, t
   const [expandedEmployees, setExpandedEmployees] = useState(new Set());
   const [payrollData, setPayrollData] = useState([]);
 
-  const departmentLabels = {
-    administratif_financier: "Administratif & Financier",
-    technique: "Technique",
-    grand_projet_developpement: "Grand Projet & Développement",
-    logistique: "Logistique"
-  };
-
+  const { departments, departmentLabels, loading: departmentLoading, error: departmentError } = useRhReferentials();
   useEffect(() => {
     calculatePayrollData();
   }, [selectedMonth, selectedDepartment, employees, absences, leaves, workLogs]);
