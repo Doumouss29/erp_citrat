@@ -48,6 +48,18 @@ class StaffProvisioningTests(unittest.TestCase):
                 self.assertEqual(emp["rh_status"],"a_completer")
                 self.assertEqual(emp["position"],"À compléter par les RH")
                 self.assertEqual(emp["first_name"],"Marie")
+                # L'agent accède à sa propre fiche, même sans droit de lecture
+                # sur le répertoire global des employés.
+                self.assertEqual(visitor.post("/api/auth/login",json={
+                    "email":em,"password":"SecureTestPassword2026!"}).status_code,200)
+                self.assertEqual(visitor.post("/api/auth/consent",json={"version":"1"}).status_code,200)
+                own=visitor.get("/api/rh/my-employee")
+                self.assertEqual(own.status_code,200,own.text)
+                self.assertEqual(own.json()["id"],emp["id"])
+                self.assertEqual(own.json()["portal_user_id"],user["id"])
+                self.assertNotIn("contract_history",own.json())
+                self.assertEqual(visitor.get("/api/entities/Employee").status_code,403)
+
                 # RH edits remain RH-owned when account details sync.
                 updated=admin.patch("/api/entities/Employee/"+emp["id"],json={
                     "position":"Technicienne","contract_type":"CDI","hire_date":"2026-01-05"})
@@ -100,3 +112,9 @@ class StaffProvisioningTests(unittest.TestCase):
             self.assertEqual(response.status_code,422,response.text)
             emps=admin.get("/api/entities/Employee").json()
             self.assertFalse(any(x.get("portal_user_id")==uid for x in emps))
+            with TestClient(app,base_url="https://testserver") as external:
+                self.assertEqual(external.post("/api/auth/login",json={
+                    "email":"externe-"+suffix+"@example.invalid",
+                    "password":"SecureExternalPassword2026!"}).status_code,200)
+                self.assertEqual(external.get("/api/rh/my-employee").status_code,403)
+
