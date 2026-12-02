@@ -169,13 +169,18 @@ def scope_record(db, entity, record):
     employee=employees[0]
     linked=dict(record)
     for key in ("office","bureau_id","bureau_code","department","department_id","user_id"):
-        if employee.get(key) and not linked.get(key):
-            linked[key]=employee[key]
+        source=employee.get(key)
+        supplied=linked.get(key)
+        if source and supplied and str(source).strip().casefold()!=str(supplied).strip().casefold():
+            # A row cannot claim a different office/department/owner from its Employee.
+            return {**linked,"__scope_conflict__":True}
+        if source and not supplied:
+            linked[key]=source
     return linked
 
 def within_scope(current, record, scope):
     if scope=="all": return True
-    if not isinstance(record,dict): return False
+    if not isinstance(record,dict) or record.get("__scope_conflict__"): return False
     # Each record must carry explicit ownership metadata. Unknown format => deny.
     if scope=="own":
         ids={str(current.get("id") or "")}
