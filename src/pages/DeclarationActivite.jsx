@@ -8,7 +8,7 @@ import { AnimatePresence } from "framer-motion";
 import ActivityForm from "@/components/activities/ActivityForm";
 import ActivityList from "@/components/activities/ActivityList";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { getEmployees, getMe, invalidateEmployees } from "@/lib/rhSession";
+import { getEmployees, getMe, getOwnRhEmployee, invalidateEmployees } from "@/lib/rhSession";
 
 export default function DeclarationActivitePage() {
   const [employee, setEmployee] = useState(null);
@@ -23,23 +23,31 @@ export default function DeclarationActivitePage() {
 
   const loadData = async () => {
     setLoading(true);
-    const user = await getMe();
-    const allEmployees = await getEmployees();
-    const employeeData = allEmployees.find(
-      (emp) =>
-        emp.email?.toLowerCase() === user.email?.toLowerCase() ||
-        emp.employee_code === user.employee_code
-    );
-    if (employeeData) {
-      setEmployee(employeeData);
-      const employeeActivities = await base44.entities.ActivityReport.filter(
-        { employee_id: employeeData.id },
-        "-start_date",
-        100
-      );
-      setActivities(employeeActivities);
+    try {
+      const user = await getMe();
+      const employeeData = user.role === "admin"
+        ? (await getEmployees()).find(emp => emp.portal_user_id === user.id ||
+            emp.email?.toLowerCase() === user.email?.toLowerCase())
+        : await getOwnRhEmployee();
+      setEmployee(employeeData || null);
+      if (employeeData) {
+        try {
+          const result = await base44.entities.ActivityReport.filter(
+            { employee_id: employeeData.id }, "-start_date", 100
+          );
+          setActivities(result || []);
+        } catch (error) {
+          console.error("Chargement des activités refusé ou indisponible :", error);
+          setActivities([]);
+        }
+      }
+    } catch (error) {
+      console.error("Impossible de charger le compte et sa fiche RH :", error);
+      setEmployee(null);
+      setActivities([]);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleSubmit = async (formData) => {
