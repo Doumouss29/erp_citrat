@@ -105,13 +105,14 @@ export default function AbsenceForm({ employees, currentUser, onSubmit, onCancel
       return;
     }
     
-    // Vérifier le plafond de 10 jours d'absence par an
-    const absenceDaysUsed = employee?.absence_days_used || 0;
-    const totalAfterRequest = absenceDaysUsed + workingDays;
-    
-    if (totalAfterRequest > 10) {
-      const remainingAbsenceDays = 10 - absenceDaysUsed;
-      setError(`Cette demande dépasse le plafond autorisé. Vous avez déjà utilisé ${absenceDaysUsed} jour(s) d'absence sur les 10 autorisés par an. Il vous reste ${remainingAbsenceDays} jour(s) disponible(s). Cette demande demande ${workingDays} jour(s), ce qui dépasserait la limite.`);
+    // Le plafond d'absence est une donnée RH explicite (pas 10 jours imposés
+    // par l'ancienne application). Sans plafond configuré, la demande peut
+    // être déposée et doit être examinée par les RH.
+    const configuredAllowance = employee?.absence_days_entitlement;
+    const absenceDaysUsed = Number(employee?.absence_days_used || 0);
+    if (configuredAllowance != null &&
+        absenceDaysUsed + workingDays > Number(configuredAllowance)) {
+      setError(`Plafond d'absence dépassé : ${configuredAllowance} jours autorisés, ${absenceDaysUsed} déjà utilisés.`);
       return;
     }
     
