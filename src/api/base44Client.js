@@ -55,6 +55,9 @@ export const base44 = {
     isAuthenticated: async () => !!(await request('/auth/me').catch(() => null)),
   },
   app: {getPublicSettings: () => request('/public-settings')},
+  rh: {
+    myEmployee: () => request('/rh/my-employee')
+  },
   permissions: {
     catalog: () => request('/permissions/catalog'),
     mine: () => request('/permissions/me')
