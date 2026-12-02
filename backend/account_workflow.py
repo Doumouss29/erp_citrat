@@ -12,6 +12,7 @@ import smtplib
 from email.message import EmailMessage
 from datetime import datetime, timezone
 from urllib.parse import quote
+from backend.hr_link import sync_employee
 from fastapi import Body, Depends, HTTPException, Request
 
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$")
@@ -299,6 +300,12 @@ def install(app, db, hash_pw, verify_pw, secret):
                     VALUES (?,?,?,?,?,?,?)""",
                     (uid,req["email"],name,req["password_hash"],"user",
                      json.dumps(profile_json,ensure_ascii=False),"active"))
+                # Même transaction SQLite : compte et fiche RH sont créés ensemble.
+                # Aucun Employee pour les prestataires et autres profils non salariés.
+                try:
+                    sync_employee(c,uid,req,profile_json)
+                except ValueError as exc:
+                    raise HTTPException(409,str(exc)) from exc
             c.execute("""UPDATE signup_requests SET status=?,password_hash='',
                         reviewed_at=?,reviewed_by=?,decision_note=? WHERE id=?""",
                       ("approved" if action=="approve" else "rejected",now(),
