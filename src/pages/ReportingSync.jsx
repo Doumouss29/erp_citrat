@@ -576,6 +576,7 @@ export default function ReportingSyncPage() {
   };
 
   const exportToCSV = (dataArray, filename) => {
+    if (!hasRhRight(rhRights,"reports","export")) return;
     if (!dataArray?.length) return alert("Aucune donnée");
 
     if (filename === 'pointages') {
@@ -609,6 +610,7 @@ export default function ReportingSyncPage() {
   };
 
   const exportToPDF = async (dataArray, filename, title) => {
+    if (!hasRhRight(rhRights,"reports","export")) return;
     if (!dataArray?.length) return alert("Aucune donnée");
     
     const { default: jsPDF } = await import('jspdf');
@@ -989,11 +991,11 @@ export default function ReportingSyncPage() {
                                 </div>
                                 <span className="text-xl font-bold tabular-nums text-[#0C3D85] min-w-[3.5rem] text-right">{r.value}</span>
                                 <div className="flex gap-1.5 flex-none">
-                                  <Button size="sm" variant="outline" onClick={() => exportToCSV(r.data, r.file)}
+                                  <Button size="sm" variant="outline" disabled={!hasRhRight(rhRights,"reports","export")} onClick={() => exportToCSV(r.data, r.file)}
                                     className="h-9 rounded-xl text-xs font-semibold border-[#0C3D85]/20 text-[#0C3D85] hover:bg-[#0C3D85]/5">
                                     <Download className="w-3.5 h-3.5 mr-1" /> CSV
                                   </Button>
-                                  <Button size="sm" onClick={() => exportToPDF(r.data, r.file, r.pdf)}
+                                  <Button size="sm" disabled={!hasRhRight(rhRights,"reports","export")} onClick={() => exportToPDF(r.data, r.file, r.pdf)}
                                     className="h-9 rounded-xl text-xs font-semibold bg-[#0C3D85] hover:bg-[#0e4b53] text-white">
                                     <Download className="w-3.5 h-3.5 mr-1" /> PDF
                                   </Button>
@@ -1341,10 +1343,10 @@ export default function ReportingSyncPage() {
 
           {/* TAB ÉVÉNEMENTS */}
           <TabsContent value="evenements" className="space-y-6">
-            <EvenementsTab employees={data.employees.filter(e => {
-              const officeEmails = ['abidjan.cgesn@gmail.com','moussneko@gmail.com','yakro.cgesn@gmail.com','bouafle.cgesn@gmail.com','sinfra.cgesn@gmail.com','daloa.cgesn@gmail.com','issia.cgesn@gmail.com'];
-              return !e.internship_type && e.contract_type !== "Prestation" && !(e.email && officeEmails.includes(e.email.toLowerCase()));
-            })} />
+            <EvenementsTab employees={data.employees.filter(e =>
+              !e.internship_type && e.contract_type !== "Prestation" &&
+              e.is_office_account !== true
+            )} />
           </TabsContent>
         </Tabs>
 
