@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Caprasimo:wght@400&family=Figtree:wght@400;600;700&display=swap');
 @import './styles/app-themes.css';
+@import './styles/citrat-workspace.css';
 
 @tailwind base;
 @tailwind components;
