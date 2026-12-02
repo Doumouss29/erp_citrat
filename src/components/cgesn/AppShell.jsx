@@ -121,7 +121,7 @@ export default function AppShell({ appId, app = {}, items = [], tabs = [], actio
   const [menuOpen, setMenuOpen] = useState(false);
   const def = APP_DEFS.find((a) => a.id === appId) || {};
   const logo = usePortalAppIcon(appId || "none", def.icon);
-  const color = app.color || def.color || PORTAL_GREEN;
+  const color = PORTAL_GREEN; // Identité CITRAT commune aux modules intégrés.
   const name = app.name || def.name || "";
   // Thème de l'application (couleur principale des pages, boutons, onglets actifs)
   useAppTheme(appId);
@@ -167,7 +167,7 @@ export default function AppShell({ appId, app = {}, items = [], tabs = [], actio
     ));
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-[#f4f5f7]">
+    <div className="citrat-workspace min-h-[100dvh] flex flex-col bg-[#F5F8FC]">
       <style>{SHELL_CSS}</style>
 
       {/* ── Barre du haut : logo et couleur de l'application ── */}
