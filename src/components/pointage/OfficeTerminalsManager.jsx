@@ -154,7 +154,7 @@ export default function OfficeTerminalsManager({ currentUser, onCount }) {
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
               <Label htmlFor="t_office">Bureau *</Label>
-              <Input id="t_office" value={form.office_name} onChange={(e) => setForm({ ...form, office_name: e.target.value })} placeholder="Ex. Abidjan, CAG, Yamoussoukro" className="h-11 rounded-xl" />
+              <Input id="t_office" value={form.office_name} onChange={(e) => setForm({ ...form, office_name: e.target.value })} placeholder="Nom du nouveau bureau CITRAT" className="h-11 rounded-xl" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="t_email">E-mail de connexion de la tablette *</Label>
