@@ -7,7 +7,7 @@ import { AnimatePresence } from "framer-motion";
 import AbsenceForm from "@/components/absences/AbsenceForm";
 import MyRequests from "@/components/rh/MyRequests";
 import { submitRhRequest } from "@/lib/rhRequest";
-import { getMe, getEmployees } from "@/lib/rhSession";
+import { getMe, getEmployees, getOwnRhEmployee } from "@/lib/rhSession";
 
 export default function AbsencesPage() {
   const [absences, setAbsences] = useState([]);
@@ -31,7 +31,7 @@ export default function AbsencesPage() {
       // Charger les données en parallèle avec Promise.allSettled pour éviter les erreurs bloquantes
       const [absencesResult, employeesResult] = await Promise.allSettled([
         base44.entities.Absence.filter({ employee_email: user.email }, "-created_date", 50),
-        getEmployees()
+        user.role === "admin" ? getEmployees() : getOwnRhEmployee().then(emp => [emp])
       ]);
       
       // Traiter les résultats
@@ -75,7 +75,7 @@ export default function AbsencesPage() {
 
 
   return (
-    <div className="bg-[#f1f6f7] px-3 py-2 sm:px-6 sm:py-3">
+    <div className="bg-[#F5F8FC] px-3 py-2 sm:px-6 sm:py-3">
       <div className="max-w-7xl mx-auto space-y-4 lg:space-y-6">
         <div className="flex justify-end">
           <Button
