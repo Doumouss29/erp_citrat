@@ -4,7 +4,7 @@ from pathlib import Path
 from contextlib import contextmanager
 from fastapi import FastAPI, Request, Response, HTTPException, Depends, Body
 from fastapi.responses import JSONResponse
-from backend.permissions import public_catalog, validate_permissions, validate_denials, may, require_record, within_scope, ENTITY_MODULE, resolve_rule
+from backend.permissions import public_catalog, validate_permissions, validate_denials, may, require_record, within_scope, scope_record, ENTITY_MODULE, resolve_rule
 from backend.hr_link import sync_user_from_db, normalize_office_assignment, active_staff_profile
 
 ROOT = Path(__file__).resolve().parent
@@ -450,7 +450,7 @@ def scoped_list(name,current,query=None,sort='-created_date',limit=100,skip=0):
         return [r for r in select(name,query,sort,limit,skip) if r.get('app_id') in allowed]
     rule=may(current,db,name,"view")
     return select(name,query,sort,limit,skip,
-                  predicate=lambda row: within_scope(current,row,rule['scope']))
+                  predicate=lambda row: within_scope(current,scope_record(db,name,row),rule['scope']))
 
 def validated_payload(name,data,existing=None):
     if not isinstance(data,dict): raise HTTPException(422,"Objet JSON attendu")
