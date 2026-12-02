@@ -30,6 +30,11 @@
       "type": "object",
       "default": {},
       "description": "Droits explicites par application/module: view, create, edit, delete, export, approve et scope (own|office|department|all). Refus par défaut."
+    },
+    "is_staff": {
+      "type": "boolean",
+      "default": false,
+      "description": "Personnel interne : crée ou rattache une fiche Employee après validation de l'inscription."
     }
   },
   "required": [
