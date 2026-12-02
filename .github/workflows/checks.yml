@@ -90,6 +90,15 @@ jobs:
           COOKIE_SECURE: 'true'
         run: python -m unittest backend.test_permissions -v
 
+      - name: Tests liaison comptes et RH
+        env:
+          DATA_DIR: ${{ runner.temp }}/erp-citrat-hr
+          ADMIN_EMAIL: admin@example.invalid
+          ADMIN_PASSWORD: TestAdministrationMotDePasse2026!
+          SESSION_SECRET: ci-test-secret-longue-cle-de-test-ne-pas-utiliser-en-production
+          COOKIE_SECURE: 'true'
+        run: python -m unittest backend.test_hr_link -v
+
       - name: Validation Docker Compose
         run: |
           cp .env.example .env
