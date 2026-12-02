@@ -33,12 +33,12 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
     first_name: "",
     photo_url: "",
     position: "TECHNICIEN(NE) GEOMETRE",
-    department: "direction_generale",
+    department: "",
     contract_type: "CDI",
-    office: "ABIDJAN",
+    office: "",
     phone: "",
     email: "",
-    remaining_leave_days: 25,
+    remaining_leave_days: null,
     is_active: true,
     is_on_call: false,
     documents: [],
@@ -52,6 +52,21 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
   const [leaves, setLeaves] = useState([]);
   const [absences, setAbsences] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [referentials, setReferentials] = useState({ offices: [], departments: [] });
+  const [referenceLoading, setReferenceLoading] = useState(true);
+  const [referenceError, setReferenceError] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+    base44.rh.referentials()
+      .then(data => { if (mounted) setReferentials({
+        offices: data?.offices || [], departments: data?.departments || []
+      }); })
+      .catch(error => { if (mounted) setReferenceError(error.message || "Chargement des référentiels impossible"); })
+      .finally(() => { if (mounted) setReferenceLoading(false); });
+    return () => { mounted = false; };
+  }, []);
+
 
   useEffect(() => {
     if (employee?.id) {
@@ -129,6 +144,24 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (referenceLoading || referenceError) return;
+    if (!referentials.departments.some(d => d.value === formData.department)) {
+      setReferenceError("Sélectionnez un département créé dans Administration → Départements.");
+      return;
+    }
+    if (!referentials.offices.some(o => o.office_name === formData.office)) {
+      setReferenceError("Sélectionnez un bureau créé dans Administration → Bureaux.");
+      return;
+    }
+    const selected = referentials.departments.find(d => d.value === formData.department);
+    if (selected?.office_id) {
+      const expected = referentials.offices.find(o => o.id === selected.office_id);
+      if (expected && expected.office_name !== formData.office) {
+        setReferenceError("Ce département est rattaché à un autre bureau.");
+        return;
+      }
+    }
+    setReferenceError("");
     onSave(formData);
   };
 
@@ -205,17 +238,13 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
     : [...positions]
   ).sort((a, b) => a.localeCompare(b, "fr", { sensitivity: "base" }));
 
-  const departments = [
-    { value: "direction_generale", label: "DIRECTION GENERALE", office: "ABIDJAN" },
-    { value: "administratif_financier", label: "ADMINISTRATIF & FINANCIER", office: "ABIDJAN" },
-    { value: "grand_projet_developpement", label: "GRAND PROJET & DEVELOPPEMENT", office: "CAG" },
-    { value: "bureau_abidjan", label: "BUREAU ABIDJAN", office: "ABIDJAN" },
-    { value: "bureau_yamoussoukro", label: "BUREAU YAMOUSSOUKRO", office: "YAMOUSSOUKRO" },
-    { value: "bureau_daloa", label: "BUREAU DALOA", office: "DALOA" },
-    { value: "bureau_bouafle", label: "BUREAU BOUAFLE", office: "BOUAFLE" },
-    { value: "bureau_sinfra", label: "BUREAU SINFRA", office: "SINFRA" },
-    { value: "bureau_issia", label: "BUREAU ISSIA", office: "ISSIA" }
-  ];
+  // Référentiels exclusivement définis par l'administrateur CITRAT.
+  const departments = referentials.departments;
+  const offices = referentials.offices;
+  const existingDepartmentIsLegacy = !!formData.department &&
+    !departments.some(d => d.value === formData.department);
+  const existingOfficeIsLegacy = !!formData.office &&
+    !offices.some(o => o.office_name === formData.office);
 
   const contractTypes = [
     { value: "CDI", label: "CDI - CONTRAT A DUREE INDETERMINEE" },
@@ -254,16 +283,6 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
       setFormData({ ...formData, contract_type: value });
     }
   };
-
-  const offices = [
-    "ABIDJAN",
-    "YAMOUSSOUKRO",
-    "DALOA",
-    "ISSIA",
-    "BOUAFLE",
-    "SINFRA",
-    "CAG"
-  ];
 
   return (
     <motion.div
@@ -336,6 +355,11 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
 
           <TabsContent value="info">
             <form onSubmit={handleSubmit}>
+              {referenceError && (
+                <div role="alert" className="mx-4 mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {referenceError}
+                </div>
+              )}
               <CardContent className="p-4 md:p-8 space-y-6">
                       <div className="flex flex-col items-center gap-4 pb-6 border-b border-slate-200">
                   <div className="relative">
@@ -493,15 +517,22 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="department" className="text-sm md:text-base font-semibold">Département *</Label>
+                    {referenceLoading && <p className="text-xs text-slate-500">Chargement des départements CITRAT…</p>}
+                    {!referenceLoading && !referenceError && departments.length === 0 && (
+                      <p className="text-xs text-amber-700">Aucun département configuré. Créez-en dans Administration → Départements.</p>
+                    )}
+                    {existingDepartmentIsLegacy && <p className="text-xs text-amber-700">Ancienne affectation à remplacer avant enregistrement.</p>}
                     <Select
-                      value={formData.department}
+                      value={formData.department || undefined}
+                      disabled={referenceLoading || !!referenceError}
                       onValueChange={(value) => {
                         const selectedDept = departments.find(d => d.value === value);
-                        setFormData({
-                          ...formData, 
+                        const assignedOffice = offices.find(o => o.id === selectedDept?.office_id);
+                        setFormData(prev => ({
+                          ...prev,
                           department: value,
-                          office: selectedDept?.office || formData.office
-                        });
+                          office: assignedOffice?.office_name || prev.office
+                        }));
                       }}
                     >
                       <SelectTrigger className="border-2 rounded-xl h-11 md:h-12">
@@ -513,6 +544,11 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
                             {dept.label}
                           </SelectItem>
                         ))}
+                        {existingDepartmentIsLegacy && (
+                          <SelectItem value={formData.department} disabled>
+                            {formData.department} (ancien département — à réaffecter)
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                   </div>
@@ -535,9 +571,11 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="office" className="text-sm md:text-base font-semibold">Bureau / Localisation</Label>
+                    <Label htmlFor="office" className="text-sm md:text-base font-semibold">Bureau / Localisation *</Label>
+                    {existingOfficeIsLegacy && <p className="text-xs text-amber-700">Ancien bureau : choisissez un bureau CITRAT actif.</p>}
                     <Select
-                      value={formData.office || "ABIDJAN"}
+                      value={formData.office || undefined}
+                      disabled={referenceLoading || !!referenceError}
                       onValueChange={(value) => setFormData({...formData, office: value})}
                     >
                       <SelectTrigger className="border-2 rounded-xl h-11 md:h-12">
@@ -545,8 +583,13 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
                       </SelectTrigger>
                       <SelectContent>
                         {offices.map(office => (
-                          <SelectItem key={office} value={office}>{office}</SelectItem>
+                          <SelectItem key={office.id} value={office.office_name}>{office.office_name}</SelectItem>
                         ))}
+                        {existingOfficeIsLegacy && (
+                          <SelectItem value={formData.office} disabled>
+                            {formData.office} (ancien bureau — à réaffecter)
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                   </div>
