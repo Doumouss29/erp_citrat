@@ -7,7 +7,7 @@ import { AnimatePresence } from "framer-motion";
 import LeaveForm from "@/components/leaves/LeaveForm";
 import MyRequests from "@/components/rh/MyRequests";
 import { submitRhRequest } from "@/lib/rhRequest";
-import { getMe, getEmployees } from "@/lib/rhSession";
+import { getMe, getEmployees, getOwnRhEmployee } from "@/lib/rhSession";
 
 
 export default function CongesPage() {
@@ -37,11 +37,10 @@ export default function CongesPage() {
       setLeaves(leavesData);
       
       // Charger les employés avec limite
-      const allEmployees = await getEmployees();
-      const employee = allEmployees.find(emp => 
-        emp.email?.toLowerCase() === user.email?.toLowerCase() ||
-        emp.employee_code === user.employee_code
-      );
+      const employee = user.role === "admin"
+        ? (await getEmployees()).find(emp => emp.portal_user_id === user.id ||
+            emp.email?.toLowerCase() === user.email?.toLowerCase())
+        : await getOwnRhEmployee();
       setCurrentEmployee(employee);
       setEmployees(employee ? [employee] : []);
     } catch (error) {
@@ -66,7 +65,7 @@ export default function CongesPage() {
   };
 
   return (
-    <div className="bg-[#f1f6f7] px-3 py-2 sm:px-6 sm:py-3">
+    <div className="bg-[#F5F8FC] px-3 py-2 sm:px-6 sm:py-3">
       <div className="max-w-7xl mx-auto space-y-4 lg:space-y-6">
         <div className="flex justify-end">
           <Button
