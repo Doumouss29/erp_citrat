@@ -32,7 +32,7 @@ import { fr } from "date-fns/locale";
 import EmployeeDocuments from "@/components/employees/EmployeeDocuments";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { safeUrl } from "@/lib/safeUrl";
-import { getEmployees, getMe, invalidateEmployees } from "@/lib/rhSession";
+import { getEmployees, getMe, getOwnRhEmployee, invalidateEmployees } from "@/lib/rhSession";
 
 export default function ProfilPage() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -111,11 +111,10 @@ export default function ProfilPage() {
       const user = await getMe();
       setCurrentUser(user);
 
-      const allEmployees = await getEmployees();
-      let employeeData = allEmployees.find(emp => 
-        emp.email?.toLowerCase() === user.email?.toLowerCase() ||
-        emp.employee_code === user.employee_code
-      );
+      let employeeData = user.role === "admin"
+        ? (await getEmployees()).find(emp => emp.portal_user_id === user.id ||
+            emp.email?.toLowerCase() === user.email?.toLowerCase())
+        : await getOwnRhEmployee();
 
       if (employeeData) {
         setEmployee(employeeData);
