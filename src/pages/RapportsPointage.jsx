@@ -14,6 +14,7 @@ import { fr } from "date-fns/locale";
 import jsPDF from "jspdf";
 import { loadWithRetry } from "@/lib/resilientLoad";
 import { loadRhRights, hasRhRight } from "@/lib/rhPermissions";
+import { useRhReferentials } from "@/lib/useRhReferentials";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { RefreshCw } from "lucide-react";
 import { formatHoursMinutes, formatHoursMinutesWithSign } from "@/components/utils/timeFormat";
@@ -138,6 +139,7 @@ export default function RapportsPointagePage() {
   const [endDate, setEndDate] = useState("");
   const [selectedEmployee, setSelectedEmployee] = useState("all");
   const [selectedDepartment, setSelectedDepartment] = useState("all");
+  const { departments, departmentLabels, loading: departmentLoading, error: departmentError } = useRhReferentials();
   const [editingMotif, setEditingMotif] = useState(null);
   const [editMotifValue, setEditMotifValue] = useState("");
   const [editingRow, setEditingRow] = useState(null);
@@ -685,17 +687,7 @@ export default function RapportsPointagePage() {
   const totalHours = reportData.reduce((sum, row) => sum + parseFloat(row.hours_worked), 0);
   const totalOvertime = reportData.reduce((sum, row) => sum + parseFloat(row.overtime), 0);
 
-  const departmentLabels = {
-    direction_generale: "Direction Générale",
-    administratif_financier: "Administratif & Financier",
-    grand_projet_developpement: "Grand Projet & Développement",
-    bureau_abidjan: "Bureau Abidjan",
-    bureau_yamoussoukro: "Bureau Yamoussoukro",
-    bureau_daloa: "Bureau Daloa",
-    bureau_bouafle: "Bureau Bouaflé",
-    bureau_sinfra: "Bureau Sinfra",
-    bureau_issia: "Bureau Issia"
-  };
+
 
   return (
     <div className="min-h-screen min-w-0 bg-gradient-to-br from-slate-50 via-white to-blue-50 px-3 py-4 sm:px-5 sm:py-6 lg:p-8">
@@ -808,14 +800,15 @@ export default function RapportsPointagePage() {
                      <Filter className="w-4 h-4" />
                      Filtrer par département
                    </label>
-                   <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+                   {departmentError && <p role="alert" className="text-xs text-red-700">{departmentError}</p>}
+                   <Select value={selectedDepartment} onValueChange={setSelectedDepartment} disabled={departmentLoading || !!departmentError}>
                      <SelectTrigger className="border-2 rounded-xl bg-white">
                        <SelectValue placeholder="Tous les départements" />
                      </SelectTrigger>
                      <SelectContent>
                        <SelectItem value="all">Tous les départements</SelectItem>
-                       {Object.entries(departmentLabels).map(([key, label]) => (
-                         <SelectItem key={key} value={key}>{label}</SelectItem>
+                       {departments.map(d => (
+                         <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
                        ))}
                      </SelectContent>
                    </Select>
