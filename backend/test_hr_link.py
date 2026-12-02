@@ -127,6 +127,42 @@ class StaffProvisioningTests(unittest.TestCase):
             self.assertEqual(staff.get("/api/entities/Employee").status_code,403)
             self.assertEqual(staff.post("/api/admin/accounts/"+uid+"/sync-employee",json={}).status_code,403)
 
+    def test_calendar_replaces_base44_function_and_hides_other_offices(self):
+        suffix=uuid.uuid4().hex[:8]
+        grade="cal_"+suffix
+        staff_email="calendar-"+suffix+"@example.invalid"
+        from backend.main import db, hash_pw
+        with TestClient(app,base_url="https://testserver") as admin, TestClient(app,base_url="https://testserver") as agent:
+            self.assertEqual(admin.post("/api/auth/login",json={
+                "email":os.environ["ADMIN_EMAIL"],"password":os.environ["ADMIN_PASSWORD"]}).status_code,200)
+            self.assertEqual(admin.post("/api/entities/AccessProfile",json={
+                "profile_id":grade,"name":"Calendrier test","apps":["rhcgesn"],"is_staff":True}).status_code,200)
+            uid=str(uuid.uuid4())
+            with db() as c:
+                c.execute("""INSERT INTO users (id,email,name,password_hash,role,profile_json,account_status)
+                             VALUES (?,?,?,?,?,?,?)""",
+                          (uid,staff_email,"Agent calendrier",hash_pw("SecureCalendarPassword2026!"),
+                           "user",json.dumps({"grade":grade,"office":"ABIDJAN"}),"active"))
+            for office,name,email in [
+                ("ABIDJAN","Agent calendrier",staff_email),
+                ("BOUAKE","Autre collègue","colleague-"+suffix+"@example.invalid")
+            ]:
+                response=admin.post("/api/entities/LeaveRequest",json={
+                    "employee_name":name,"employee_email":email,"office":office,
+                    "start_date":"2026-12-10","end_date":"2026-12-12","status":"approved",
+                    "reason":"CONFIDENTIEL"})
+                self.assertEqual(response.status_code,200,response.text)
+            self.assertEqual(agent.post("/api/auth/login",json={
+                "email":staff_email,"password":"SecureCalendarPassword2026!"}).status_code,200)
+            self.assertEqual(agent.post("/api/auth/consent",json={"version":"1"}).status_code,200)
+            response=agent.get("/api/rh/team-calendar?start=2026-12-01&end=2026-12-31")
+            self.assertEqual(response.status_code,200,response.text)
+            events=response.json()["events"]
+            self.assertEqual(len(events),1)
+            self.assertEqual(events[0]["employee_name"],"Agent calendrier")
+            self.assertNotIn("reason",str(events))
+            self.assertEqual(agent.get("/api/rh/team-calendar?start=2026-12-31&end=2026-12-01").status_code,422)
+
     def test_external_profile_never_creates_employee(self):
         suffix=uuid.uuid4().hex[:8]
         grade="external_"+suffix
