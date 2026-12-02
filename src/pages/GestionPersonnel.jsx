@@ -522,20 +522,16 @@ export default function GestionPersonnelPage() {
             </div>
 
             <Card className="rounded-2xl shadow-sm ring-1 ring-[#0C3D85]/10 border-0 bg-gradient-to-b from-[#f1f6f7] to-white">
-              <CardContent className="p-3 sm:p-6 space-y-3 sm:space-y-4">
+              <CardContent className="p-3 sm:p-4 space-y-3">
                 <MobileSearchBar value={searchTerm} onChange={setSearchTerm} placeholder="Nom, prénom ou code..." open={showFilters} onToggle={() => setShowFilters(v => !v)} count={(departmentFilter !== "all") + (contractFilter !== "all")} />
-                <div className={`${showFilters ? "grid" : "hidden"} md:grid grid-cols-1 md:grid-cols-3 gap-4`}>
+                <div className={`${showFilters ? "grid" : "hidden"} md:grid grid-cols-1 md:grid-cols-3 gap-4 items-start`}>
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                       <Filter className="w-4 h-4" />
                       Filtrer par département
                     </Label>
-                    {departmentError && <p role="alert" className="text-xs text-red-700">{departmentError}</p>}
-                    {!departmentLoading && !departmentError && departments.length === 0 && (
-                      <p className="text-xs text-slate-600">Aucun département créé dans Administration.</p>
-                    )}
                     <Select value={departmentFilter} onValueChange={setDepartmentFilter} disabled={departmentLoading || !!departmentError}>
-                      <SelectTrigger className="h-12 border border-[#0C3D85]/15 bg-white rounded-xl focus:ring-[#0C3D85]/30">
+                      <SelectTrigger className="h-11 border border-[#0C3D85]/15 bg-white rounded-lg focus:ring-[#0C3D85]/30">
                         <SelectValue placeholder="Tous les départements" />
                       </SelectTrigger>
                       <SelectContent>
@@ -547,6 +543,10 @@ export default function GestionPersonnelPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                    {departmentError && <p role="alert" className="text-xs text-red-700">{departmentError}</p>}
+                    {!departmentLoading && !departmentError && departments.length === 0 && (
+                      <p className="text-xs text-slate-600">Aucun département créé dans Administration.</p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -555,7 +555,7 @@ export default function GestionPersonnelPage() {
                       Type de contrat
                     </Label>
                     <Select value={contractFilter} onValueChange={setContractFilter}>
-                      <SelectTrigger className="h-12 border border-[#0C3D85]/15 bg-white rounded-xl focus:ring-[#0C3D85]/30">
+                      <SelectTrigger className="h-11 border border-[#0C3D85]/15 bg-white rounded-lg focus:ring-[#0C3D85]/30">
                         <SelectValue placeholder="Tous les contrats" />
                       </SelectTrigger>
                       <SelectContent>
@@ -578,7 +578,7 @@ export default function GestionPersonnelPage() {
                         placeholder="Nom, prénom ou code salarié..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="h-12 border border-[#0C3D85]/15 bg-white rounded-xl pr-10"
+                        className="h-11 border border-[#0C3D85]/15 bg-white rounded-lg pr-10"
                       />
                       {searchTerm && (
                         <button
