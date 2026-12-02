@@ -358,6 +358,39 @@ def my_rh_employee(current=Depends(account_user)):
                      'remaining_year_days','remaining_december_days','absence_days_used')
     return {'id':record_id,**{key:emp[key] for key in personal_fields if key in emp}}
 
+@app.get('/api/rh/referentials')
+def rh_referentials(current=Depends(account_user)):
+    """Source unique des bureaux et départements définis dans Administration.
+
+    Retourne uniquement des libellés nécessaires à un formulaire RH ;
+    jamais les e-mails de terminaux, les gestionnaires ou les contacts.
+    """
+    if current['role'] != 'admin':
+        may(current,db,'Employee','view')
+    with db() as c:
+        offices=[decorate(row) for row in c.execute(
+            "SELECT * FROM records WHERE entity='OfficeTerminal'")]
+        departments=[decorate(row) for row in c.execute(
+            "SELECT * FROM records WHERE entity='Department'")]
+    if current['role']!='admin':
+        rule=may(current,db,'Employee','view')
+        if rule['scope']!='all':
+            offices=[o for o in offices if within_scope(current,{
+                'office':o.get('office_name'), 'bureau_id':o.get('id'),
+                'bureau_code':o.get('code')},rule['scope']) or (
+                    rule['scope']=='department' and current.get('office')==o.get('office_name'))]
+        # Le département est sélectionnable uniquement lorsqu'il correspond
+        # à l'un des bureaux autorisés, ou n'a pas de bureau assigné.
+    office_ids={o['id'] for o in offices}
+    office_names={str(o.get('office_name') or '').strip().casefold() for o in offices}
+    departments=[{'value':d.get('value'),'label':d.get('label'),'office_id':d.get('office_id') or ''}
+                 for d in departments if d.get('value') and d.get('label') and (
+                     not d.get('office_id') or d.get('office_id') in office_ids)]
+    return {'offices':[{'id':o['id'],'office_name':o.get('office_name'),
+                        'code':o.get('code') or ''}
+                       for o in offices if o.get('office_name') and o.get('is_active') is not False],
+            'departments':departments}
+
 @app.get('/api/rh/team-calendar')
 def team_calendar(start: str, end: str, current=Depends(account_user)):
     # Remplacement local de l'ancienne fonction Base44 getTeamCalendar.
