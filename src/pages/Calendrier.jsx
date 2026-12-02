@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import RhPageHeader from "@/components/rh/RhPageHeader";
 import { CalendarDays } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -22,15 +22,12 @@ export default function CalendrierPage() {
   const loadEvents = async () => {
     setError(null);
     try {
-      const res = await base44.functions.invoke("getTeamCalendar", {
-        start: format(monthStart, "yyyy-MM-dd"),
-        end: format(monthEnd, "yyyy-MM-dd"),
-      });
+      const res = await base44.rh.teamCalendar(format(monthStart, "yyyy-MM-dd"), format(monthEnd, "yyyy-MM-dd"));
       const data = res?.data ?? res;
       setEvents(Array.isArray(data?.events) ? data.events : []);
     } catch (e) {
       console.error("Erreur calendrier:", e);
-      setError("Impossible de charger le calendrier. Veuillez réessayer.");
+      setError(e?.status === 403 ? "Vous n’avez pas accès à ces informations. Vérifiez vos droits RH et votre consentement." : "Impossible de charger le calendrier. Réessayez ou contactez l’administrateur.");
       setEvents([]);
     }
   };
@@ -41,8 +38,9 @@ export default function CalendrierPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 p-2 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-[#F5F8FC] p-2 sm:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto">
+        <div className="mb-4 flex justify-end"><button type="button" onClick={loadEvents} className="rounded-lg bg-[#123B83] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0D2B62]">Actualiser</button></div>
         <RhPageHeader icon={CalendarDays} eyebrow="Mon espace" title="Calendrier de l'équipe" subtitle="Congés, absences et missions du mois" />
         <TeamMonthCalendar events={events} month={currentMonth} error={error} />
       </div>
