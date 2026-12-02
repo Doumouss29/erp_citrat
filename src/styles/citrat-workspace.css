@@ -8,6 +8,25 @@
   --citrat-canvas: #f5f8fc;
   --citrat-border: #dee7f3;
   --citrat-ink: #1e2a3a;
+  /* Les composants shadcn héritent de ces tokens même si le navigateur
+     a mémorisé une préférence sombre avant l'ouverture de l'application. */
+  --background: 213 54% 97%;
+  --foreground: 215 31% 17%;
+  --card: 0 0% 100%;
+  --card-foreground: 215 31% 17%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 215 31% 17%;
+  --primary: 218 76% 29%;
+  --primary-foreground: 0 0% 100%;
+  --muted: 214 36% 96%;
+  --muted-foreground: 215 20% 39%;
+  --border: 214 31% 88%;
+  --input: 214 31% 88%;
+  --sidebar-background: 0 0% 100%;
+  --sidebar-foreground: 215 31% 17%;
+  --sidebar-accent: 213 52% 96%;
+  --sidebar-accent-foreground: 218 76% 29%;
+  color-scheme: light;
   background:var(--citrat-canvas);
   color:var(--citrat-ink);
 }
@@ -24,6 +43,7 @@
   background:#fff;
   border-color:var(--citrat-border);
 }
+.citrat-workspace [data-shell-main] .bg-card,
 .citrat-workspace [data-shell-main] [data-slot="card"],
 .citrat-workspace [data-shell-main] .citrat-panel {
   background:#fff;
@@ -32,6 +52,8 @@
   border-radius:16px;
   box-shadow:0 4px 18px rgba(9,43,109,.04);
 }
+.citrat-workspace [data-shell-main] .bg-card h2,
+.citrat-workspace [data-shell-main] .bg-card h3,
 .citrat-workspace [data-shell-main] [data-slot="card"] h2,
 .citrat-workspace [data-shell-main] [data-slot="card"] h3 {
   color:var(--citrat-deep);
