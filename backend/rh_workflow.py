@@ -148,7 +148,8 @@ def notify(conn,email,kind,title,message,related_id):
         return
     create_row(conn,"Notification",{
         "user_email":email,"type":kind,"title":title[:160],
-        "message":message[:1000],"related_id":related_id,"is_read":False
+        "message":message[:1000],"related_id":related_id,"is_read":False,
+        "mail_status":"pending","mail_attempts":0
     })
 
 def notification_recipients(db,conn,kind,employee,requester):
