@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request, Response, HTTPException, Depends, Body
 from fastapi.responses import JSONResponse
 from backend.permissions import public_catalog, validate_permissions, validate_denials, may, require_record, within_scope, scope_record, ENTITY_MODULE, resolve_rule
 from backend.hr_link import sync_user_from_db, normalize_office_assignment, active_staff_profile
+from backend.rh_workflow import workflow as run_rh_workflow, sync_employee_email, sync_balances
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('DATA_DIR', '/data'))
@@ -415,6 +416,17 @@ def team_calendar(start: str, end: str, current=Depends(account_user)):
                                'start_date':begin,'end_date':finish})
     return {'events':events}
 
+@app.get('/api/rh/workflow/validators')
+def rh_workflow_validator_settings(current=Depends(account_user)):
+    # Ne pas exposer la liste des validateurs hors des personnes autorisées à
+    # consulter des congés RH. Les écrans personnels utilisent leur propre accès.
+    from backend.rh_workflow import validators
+    if current['role']!='admin':
+        may(current,db,'LeaveRequest','view')
+    with db() as c:
+        config=validators(c)
+    return {'value':config}
+
 @app.get('/api/permissions/catalog')
 def permission_catalog(current=Depends(account_user)):
     return public_catalog()
@@ -572,7 +584,14 @@ def delete_record(name:str,record_id:str,current=Depends(account_user)):
     return {'success':True}
 
 @app.post('/api/functions/{name}')
-def function_placeholder(name:str, data:dict=Body(default={}), current=Depends(user)):
+def function_placeholder(name:str, data:dict=Body(default={}), current=Depends(account_user)):
+    # Fonctions métier migrées ; le serveur contrôle les permissions et la portée.
+    if name == 'rhRequest':
+        return run_rh_workflow(db,current,data)
+    if name == 'syncEmployeeEmail':
+        return sync_employee_email(db,current,data)
+    if name == 'syncLeaveBalances':
+        return sync_balances(db,current,data)
     # Actions d'administration déjà migrées. Les autres fonctions ne sont pas simulées.
     if name == 'updateUserAccess':
         if current['role'] != 'admin': raise HTTPException(403, 'Accès administrateur requis')
