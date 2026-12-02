@@ -14,13 +14,14 @@ import {
   byDeparture, decisionOutcome, departureInfo, expectedValidator, formatDate, needsControl, norm, toDate,
 } from "@/components/rh/RequestUi";
 import { reviewRhRequest } from "@/lib/rhRequest";
-import { canAccessRh } from "@/lib/rhAccess";
+import { loadRhRights, hasRhRight } from "@/lib/rhPermissions";
 import { getMe, getEmployees } from "@/lib/rhSession";
 
 const HISTORY_PAGE_SIZE = 50;
 
 export default function ValidationPage() {
   const [currentUser, setCurrentUser] = useState(null);
+  const [rhRights, setRhRights] = useState({});
   const [validators, setValidators] = useState(null);
   const [leaves, setLeaves] = useState([]);
   const [absences, setAbsences] = useState([]);
@@ -45,6 +46,8 @@ export default function ValidationPage() {
     try {
       const user = await getMe();
       setCurrentUser(user);
+      const rights = await loadRhRights(user);
+      setRhRights(rights);
       setValidators(await loadWorkflowValidators());
 
       const [allLeaves, allAbsences, employees] = await Promise.all([
@@ -54,7 +57,7 @@ export default function ValidationPage() {
         getEmployees().catch(() => []),
       ]);
 
-      if (canAccessRh(user)) {
+      if (hasRhRight(rights,"leave","view")) {
         setLeaves(allLeaves || []);
         setAbsences(allAbsences || []);
       } else {
@@ -72,8 +75,13 @@ export default function ValidationPage() {
     setLoading(false);
   };
 
-  const validationLevel = resolveUserWorkflowLevel(validators, currentUser);
-  const readOnly = isReadOnlyValidator(validators, currentUser);
+  const configuredLevel = resolveUserWorkflowLevel(validators, currentUser);
+  // Les nouveaux profils RH peuvent consulter les demandes de leur bureau même
+  // sans faire partie des validateurs historiques. Les décisions restent liées
+  // au workflow serveur et à une habilitation explicite.
+  const validationLevel = configuredLevel || (hasRhRight(rhRights,"leave","view") ? "read_only" : null);
+  const readOnly = isReadOnlyValidator(validators, currentUser) ||
+    !configuredLevel || !hasRhRight(rhRights,"leave","approve");
 
   const isOwnRequest = (item) => {
     const me = norm(currentUser?.email);
