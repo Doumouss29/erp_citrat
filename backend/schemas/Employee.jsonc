@@ -3,7 +3,7 @@
   "properties": {
     "absence_days_used": {
       "default": 0,
-      "description": "Jours d'absence utilis\u00e9s dans l'ann\u00e9e",
+      "description": "Jours d'absence utilisés dans l'année",
       "type": "number",
       "rls": {
         "write": {
@@ -29,7 +29,7 @@
     },
     "carried_forward_days": {
       "default": 0,
-      "description": "Jours de cong\u00e9s d\u00e9cembre report\u00e9s de l'ann\u00e9e pr\u00e9c\u00e9dente",
+      "description": "Jours de congés décembre reportés de l'année précédente",
       "type": "number",
       "rls": {
         "write": {
@@ -61,7 +61,7 @@
       }
     },
     "contract_history": {
-      "description": "Historique du contrat : embauche, renouvellements, changements de contrat, d\u00e9part, r\u00e9int\u00e9gration",
+      "description": "Historique du contrat : embauche, renouvellements, changements de contrat, départ, réintégration",
       "items": {
         "properties": {
           "action": {
@@ -142,7 +142,7 @@
     },
     "december_on_call_days": {
       "default": 0,
-      "description": "Jours d'astreinte effectu\u00e9s en d\u00e9cembre",
+      "description": "Jours d'astreinte effectués en décembre",
       "type": "number",
       "rls": {
         "write": {
@@ -153,7 +153,7 @@
       }
     },
     "department": {
-      "description": "D\u00e9partement",
+      "description": "Département",
       "enum": [
         "direction_generale",
         "administratif_financier",
@@ -185,7 +185,7 @@
       }
     },
     "departure_date": {
-      "description": "Date effective du d\u00e9part (dernier jour au cabinet)",
+      "description": "Date effective du départ (dernier jour au cabinet)",
       "format": "date",
       "rls": {
         "write": {
@@ -206,7 +206,7 @@
       "type": "string"
     },
     "departure_notes": {
-      "description": "Commentaire sur le d\u00e9part",
+      "description": "Commentaire sur le départ",
       "rls": {
         "write": {
           "$or": [
@@ -226,7 +226,7 @@
       "type": "string"
     },
     "departure_reason": {
-      "description": "Motif du d\u00e9part",
+      "description": "Motif du départ",
       "enum": [
         "fin_contrat",
         "fin_stage",
@@ -255,7 +255,7 @@
       "type": "string"
     },
     "departure_recorded_at": {
-      "description": "Date d'enregistrement du d\u00e9part",
+      "description": "Date d'enregistrement du départ",
       "format": "date-time",
       "rls": {
         "write": {
@@ -276,7 +276,7 @@
       "type": "string"
     },
     "departure_recorded_by": {
-      "description": "E-mail de la personne qui a enregistr\u00e9 le d\u00e9part",
+      "description": "E-mail de la personne qui a enregistré le départ",
       "rls": {
         "write": {
           "$or": [
@@ -296,7 +296,7 @@
       "type": "string"
     },
     "documents": {
-      "description": "Documents li\u00e9s \u00e0 l'employ\u00e9",
+      "description": "Documents liés à l'employé",
       "items": {
         "properties": {
           "file_name": {
@@ -320,7 +320,7 @@
       "type": "array"
     },
     "email": {
-      "description": "E-mail de connexion de l'agent (adresse actuelle ; remplac\u00e9e par l'adresse pro quand elle est active)",
+      "description": "E-mail de connexion de l'agent (adresse actuelle ; remplacée par l'adresse pro quand elle est active)",
       "format": "email",
       "type": "string",
       "rls": {
@@ -341,7 +341,7 @@
       }
     },
     "email_pro": {
-      "description": "Adresse professionnelle pr\u00e9vue @cgesn.com (pas encore active)",
+      "description": "Adresse professionnelle prévue @cgesn.com (pas encore active)",
       "type": "string",
       "rls": {
         "write": {
@@ -379,7 +379,7 @@
       "type": "array"
     },
     "employee_code": {
-      "description": "Code unique du salari\u00e9",
+      "description": "Code unique du salarié",
       "type": "string",
       "rls": {
         "write": {
@@ -399,7 +399,7 @@
       }
     },
     "evaluations": {
-      "description": "\u00c9valuations de performance",
+      "description": "Évaluations de performance",
       "items": {
         "properties": {
           "created_date": {
@@ -448,7 +448,7 @@
       }
     },
     "first_name": {
-      "description": "Pr\u00e9nom",
+      "description": "Prénom",
       "type": "string",
       "rls": {
         "write": {
@@ -468,7 +468,7 @@
       }
     },
     "formations": {
-      "description": "Formations suivies par l'employ\u00e9",
+      "description": "Formations suivies par l'employé",
       "items": {
         "properties": {
           "certificate_url": {
@@ -501,12 +501,12 @@
       "type": "array"
     },
     "gender": {
-      "default": "Non renseign\u00e9",
+      "default": "Non renseigné",
       "description": "Sexe",
       "enum": [
         "Homme",
         "Femme",
-        "Non renseign\u00e9"
+        "Non renseigné"
       ],
       "type": "string"
     },
@@ -553,7 +553,7 @@
       }
     },
     "internship_office": {
-      "description": "Bureau o\u00f9 le stage est ex\u00e9cut\u00e9",
+      "description": "Bureau où le stage est exécuté",
       "type": "string",
       "rls": {
         "write": {
@@ -573,7 +573,7 @@
       }
     },
     "internship_start_date": {
-      "description": "Date de d\u00e9but du stage",
+      "description": "Date de début du stage",
       "format": "date",
       "type": "string",
       "rls": {
@@ -641,7 +641,7 @@
     },
     "is_favorite": {
       "default": false,
-      "description": "Profil en favori (pour les stagiaires \u00e0 renouveler)",
+      "description": "Profil en favori (pour les stagiaires à renouveler)",
       "type": "boolean",
       "rls": {
         "write": {
@@ -702,14 +702,14 @@
       }
     },
     "marital_status": {
-      "default": "Non renseign\u00e9",
+      "default": "Non renseigné",
       "description": "Situation matrimoniale",
       "enum": [
-        "C\u00e9libataire",
-        "Mari\u00e9(e)",
-        "Divorc\u00e9(e)",
+        "Célibataire",
+        "Marié(e)",
+        "Divorcé(e)",
         "Veuf(ve)",
-        "Non renseign\u00e9"
+        "Non renseigné"
       ],
       "type": "string"
     },
@@ -754,7 +754,7 @@
       }
     },
     "phone": {
-      "description": "Num\u00e9ro de t\u00e9l\u00e9phone",
+      "description": "Numéro de téléphone",
       "type": "string"
     },
     "photo_url": {
@@ -763,7 +763,7 @@
     },
     "portal_access": {
       "default": [],
-      "description": "Applications accord\u00e9es individuellement en plus du grade, appliqu\u00e9es au compte \u00e0 l'invitation. Propre \u00e0 l'ERP, jamais \u00e9cras\u00e9 par la synchro.",
+      "description": "Applications accordées individuellement en plus du grade, appliquées au compte à l'invitation. Propre à l'ERP, jamais écrasé par la synchro.",
       "items": {
         "type": "string"
       },
@@ -777,7 +777,7 @@
       }
     },
     "portal_grade": {
-      "description": "Grade du portail propos\u00e9 (profile_id d'AccessProfile), appliqu\u00e9 au compte \u00e0 l'invitation. Propre \u00e0 l'ERP, jamais \u00e9cras\u00e9 par la synchro.",
+      "description": "Grade du portail proposé (profile_id d'AccessProfile), appliqué au compte à l'invitation. Propre à l'ERP, jamais écrasé par la synchro.",
       "type": "string",
       "rls": {
         "write": {
@@ -788,7 +788,7 @@
       }
     },
     "position": {
-      "description": "Poste occup\u00e9",
+      "description": "Poste occupé",
       "type": "string",
       "rls": {
         "write": {
@@ -809,7 +809,7 @@
     },
     "remaining_december_days": {
       "default": 15,
-      "description": "Jours calendaires restants d\u00e9cembre",
+      "description": "Jours calendaires restants décembre",
       "type": "number",
       "rls": {
         "write": {
@@ -832,7 +832,7 @@
       }
     },
     "rh_id": {
-      "description": "Identifiant de la fiche source dans RH-CGESN (cl\u00e9 de synchronisation)",
+      "description": "Identifiant de la fiche source dans RH-CGESN (clé de synchronisation)",
       "type": "string",
       "rls": {
         "write": {
@@ -843,7 +843,7 @@
       }
     },
     "rh_synced_at": {
-      "description": "Derni\u00e8re synchronisation depuis RH-CGESN",
+      "description": "Dernière synchronisation depuis RH-CGESN",
       "format": "date-time",
       "type": "string",
       "rls": {
@@ -855,18 +855,18 @@
       }
     },
     "socio_professional_category": {
-      "default": "Non renseign\u00e9",
-      "description": "Cat\u00e9gorie socio-professionnelle",
+      "default": "Non renseigné",
+      "description": "Catégorie socio-professionnelle",
       "enum": [
-        "Cadre Sup\u00e9rieur",
+        "Cadre Supérieur",
         "Cadre",
-        "Agent de Ma\u00eetrise",
-        "Employ\u00e9 Qualifi\u00e9",
-        "Employ\u00e9 Non Qualifi\u00e9",
-        "Ouvrier Qualifi\u00e9",
-        "Ouvrier Non Qualifi\u00e9",
+        "Agent de Maîtrise",
+        "Employé Qualifié",
+        "Employé Non Qualifié",
+        "Ouvrier Qualifié",
+        "Ouvrier Non Qualifié",
         "Stagiaire",
-        "Non renseign\u00e9"
+        "Non renseigné"
       ],
       "type": "string",
       "rls": {
@@ -896,6 +896,26 @@
         "mixte"
       ],
       "type": "string"
+    },
+    "portal_user_id": {
+      "type": "string",
+      "description": "Identifiant du compte users.id associé. Clé de rapprochement RH/portail."
+    },
+    "user_id": {
+      "type": "string",
+      "description": "Compte utilisateur propriétaire de la fiche RH."
+    },
+    "rh_status": {
+      "type": "string",
+      "enum": [
+        "a_completer",
+        "complete"
+      ],
+      "description": "Fiche RH provisoire ou complétée par le service RH."
+    },
+    "bureau_id": {
+      "type": "string",
+      "description": "Identifiant stable du bureau de rattachement."
     }
   },
   "required": [
