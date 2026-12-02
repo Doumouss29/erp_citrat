@@ -166,6 +166,7 @@ def update_me(data:dict=Body(...),current=Depends(account_user)):
     if name is not None and (not isinstance(name,str) or not (1 <= len(name.strip()) <= 160)):
         raise HTTPException(422, 'Invalid name')
     with db() as c:
+        c.execute('BEGIN IMMEDIATE')
         row=c.execute('SELECT profile_json,name FROM users WHERE id=?',(current['id'],)).fetchone()
         if not row: raise HTTPException(404, 'Account not found')
         merged = {**json.loads(row['profile_json'] or '{}'), **profile}
@@ -175,6 +176,7 @@ def update_me(data:dict=Body(...),current=Depends(account_user)):
             sync_user_from_db(c,current['id'],create_if_missing=False)
         except ValueError as exc:
             raise HTTPException(409,str(exc)) from exc
+        c.execute('COMMIT')
     return {**current,**merged,'name':name.strip() if name is not None else row['name']}
 
 @app.post('/api/auth/consent')
@@ -239,6 +241,7 @@ def admin_update_user(uid:str, changes:dict=Body(...),current=Depends(user)):
         if k not in ('access','bureau_ids','permission_denials') and (not isinstance(v,str) or len(v)>160):
             raise HTTPException(422,'Invalid '+k)
     with db() as c:
+        c.execute('BEGIN IMMEDIATE')
         row=c.execute('SELECT * FROM users WHERE id=?',(uid,)).fetchone()
         if not row: raise HTTPException(404,'Utilisateur introuvable')
         profile=json.loads(row['profile_json'] or '{}')
@@ -264,6 +267,7 @@ def admin_update_user(uid:str, changes:dict=Body(...),current=Depends(user)):
             c.execute('DELETE FROM sessions WHERE user_id=?',(uid,))
         if 'role' in changes or 'grade' in changes or 'access' in changes or 'permission_denials' in changes:
             audit_access(c,current['id'],uid,'user_access_changed')
+        c.execute('COMMIT')
     return {'id':uid,'email':row['email'],'name':name,'full_name':name,'role':new_role,**profile,'super_admin':new_role=='admin'}
 
 @app.delete('/api/admin/users/{uid}')
@@ -461,6 +465,7 @@ def function_placeholder(name:str, data:dict=Body(default={}), current=Depends(u
             elif not isinstance(value,str) or len(value)>160:
                 raise HTTPException(422,'Valeur invalide : '+key)
         with db() as c:
+            c.execute('BEGIN IMMEDIATE')
             row=c.execute('SELECT profile_json FROM users WHERE id=?',(uid,)).fetchone()
             if not row: raise HTTPException(404,'Utilisateur introuvable')
             profile=json.loads(row['profile_json'] or '{}')
@@ -471,5 +476,6 @@ def function_placeholder(name:str, data:dict=Body(default={}), current=Depends(u
                 sync_user_from_db(c,uid)
             except ValueError as exc:
                 raise HTTPException(409,str(exc)) from exc
+            c.execute('COMMIT')
         return {'data':{'updated':True,'user_id':uid,**changes}}
     raise HTTPException(501,f'Backend function {name} has not been migrated')
