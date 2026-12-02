@@ -20,7 +20,8 @@ import DepartureDialog from "@/components/employees/DepartureDialog";
 import { OrgTiles, OrgTile } from "@/components/administration/OrgTiles";
 import { DEPARTURE_REASONS, SOON_DAYS, contractLabel, daysUntil, endDateOf, isIntern, isOfficeAccount, upcomingEndCounts, lifecycleOf, reasonLabel } from "@/lib/departures";
 import LeaveFormHR from "@/components/leaves/LeaveFormHR";
-import { canAccessRh, employeeDataFor } from "@/lib/rhAccess";
+import { employeeDataFor } from "@/lib/rhAccess";
+import { loadRhRights, hasRhRight } from "@/lib/rhPermissions";
 import { loadWorkflowValidators, isReadOnlyValidator } from "@/lib/workflowValidators";
 // Function métier en cours de migration : l’API retourne HTTP 501 tant que non implémentée.
 const syncLeaveBalances = async (payload = {}) => ({ data: await base44.functions.invoke("syncLeaveBalances", payload) });
@@ -63,6 +64,8 @@ function MobileSearchBar({ value, onChange, placeholder, open, onToggle, count }
 export default function GestionPersonnelPage() {
   const [employees, setEmployees] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
+  const [rhRights, setRhRights] = useState({});
+  const [loadError, setLoadError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("all");
   const [contractFilter, setContractFilter] = useState("all");
@@ -122,16 +125,19 @@ export default function GestionPersonnelPage() {
       const user = await getMe();
       setCurrentUser(user);
       
-      if (canAccessRh(user)) {
-        loadData();
+      const rights = await loadRhRights(user);
+      setRhRights(rights);
+      if (hasRhRight(rights,"employees","view")) {
+        await loadData(hasRhRight(rights,"employees","edit"));
       }
     } catch (error) {
       console.error("Error checking auth:", error);
+      setLoadError(error?.message || "Impossible de vérifier les droits RH");
     }
     setCheckingAuth(false);
   };
 
-  const loadData = async () => {
+  const loadData = async (mayEdit = hasRhRight(rhRights,"employees","edit")) => {
     setLoading(true);
     // Les comptes de bureau (terminaux) se gèrent dans Administration › Bureaux
     // Liste toujours fraîche ici (page de gestion), limite explicite : le SDK plafonne à 50 par défaut.
@@ -160,7 +166,7 @@ export default function GestionPersonnelPage() {
       }
       if (Object.keys(patch).length) {
         emp = { ...emp, ...patch };
-        pendingUpdates.push(base44.entities.Employee.update(emp.id, patch));
+        if (mayEdit) pendingUpdates.push(base44.entities.Employee.update(emp.id, patch));
       }
       return emp;
     });
@@ -185,6 +191,9 @@ export default function GestionPersonnelPage() {
   };
 
   const handleSaveEmployee = async (formData) => {
+    if (!hasRhRight(rhRights,"employees",editingEmployee?.id ? "edit" : "create")) {
+      alert("Vous n’avez pas la permission nécessaire pour modifier les fiches du personnel."); return;
+    }
     const employeeData = employeeDataFor(currentUser, formData);
     if (editingEmployee?.id) {
       await base44.entities.Employee.update(editingEmployee.id, employeeData); invalidateEmployees();
@@ -219,7 +228,7 @@ export default function GestionPersonnelPage() {
   };
 
   const handleDeleteEmployee = async (employeeId) => {
-    if (currentUser?.role !== "admin") {
+    if (!hasRhRight(rhRights,"employees","delete")) {
       alert("La suppression d'une fiche employé est réservée aux administrateurs.");
       return;
     }
@@ -420,7 +429,7 @@ export default function GestionPersonnelPage() {
     );
   }
 
-  if (!canAccessRh(currentUser)) {
+  if (!hasRhRight(rhRights,"employees","view")) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-red-50 p-4 md:p-8">
         <div className="max-w-2xl mx-auto mt-20">
@@ -435,7 +444,7 @@ export default function GestionPersonnelPage() {
               <div className="bg-red-50 rounded-2xl p-6 mb-6">
                 <Lock className="w-16 h-16 text-red-400 mx-auto mb-4" />
                 <p className="text-lg text-slate-700 font-medium mb-2">
-                  Cette section est réservée aux administrateurs RH
+                  Votre profil ne dispose pas du droit de consulter les collaborateurs.
                 </p>
               </div>
               <Alert className="bg-blue-50 border-blue-200">
