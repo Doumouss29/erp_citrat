@@ -140,6 +140,39 @@ def may(current, db, entity, action):
         raise HTTPException(403, f"Permission {app}/{section}/{action} refusée")
     return rule
 
+def scope_record(db, entity, record):
+    """Populate missing scope metadata from the linked Employee, never from client claims.
+
+    For HR activity rows, the saved employee_id refers to Employee.id.
+    A record with contradictory office metadata remains contradictory and is denied.
+    """
+    if entity not in ("LeaveRequest","Absence","TimeEntry","DailyWorkLog","ActivityReport"):
+        return record
+    if not isinstance(record,dict): return record
+    employee_id=record.get("employee_id")
+    email=str(record.get("employee_email") or "").strip().casefold()
+    code=str(record.get("employee_code") or "").strip().casefold()
+    if not (employee_id or email or code): return record
+    with db() as c:
+        if employee_id:
+            found=c.execute("SELECT payload FROM records WHERE entity='Employee' AND id=?", (str(employee_id),)).fetchall()
+        else:
+            found=c.execute("SELECT payload FROM records WHERE entity='Employee'").fetchall()
+    employees=[json.loads(row["payload"]) for row in found]
+    if not employee_id:
+        employees=[emp for emp in employees if (
+            email and str(emp.get("email") or "").strip().casefold()==email
+        ) or (
+            code and str(emp.get("employee_code") or "").strip().casefold()==code
+        )]
+    if len(employees)!=1: return record
+    employee=employees[0]
+    linked=dict(record)
+    for key in ("office","bureau_id","bureau_code","department","department_id","user_id"):
+        if employee.get(key) and not linked.get(key):
+            linked[key]=employee[key]
+    return linked
+
 def within_scope(current, record, scope):
     if scope=="all": return True
     if not isinstance(record,dict): return False
@@ -151,10 +184,11 @@ def within_scope(current, record, scope):
         by_mail=[str(record.get(k) or "").lower() for k in ("owner_email","user_email","created_by","employee_email")]
         return any(x is not None and str(x) in ids for x in owned) or email in [x for x in by_mail if x]
     if scope=="office":
-        allowed={str(x) for x in [current.get("bureau_id"),current.get("bureau_code"),current.get("office")] if x}
-        allowed.update(str(x) for x in current.get("bureau_ids",[]) if x)
+        norm=lambda x: str(x).strip().casefold()
+        allowed={norm(x) for x in [current.get("bureau_id"),current.get("bureau_code"),current.get("office")] if x}
+        allowed.update(norm(x) for x in current.get("bureau_ids",[]) if x)
         keys=("bureau_id","bureau_code","office","office_name")
-        present=[str(record[k]) for k in keys if record.get(k) not in ("",None)]
+        present=[norm(record[k]) for k in keys if record.get(k) not in ("",None)]
         return bool(present) and bool(allowed) and all(x in allowed for x in present)
     if scope=="department":
         department=current.get("department")
@@ -164,12 +198,12 @@ def within_scope(current, record, scope):
 
 def require_record(current,db,entity,action,record):
     rule=may(current,db,entity,action)
-    if not within_scope(current, record, rule["scope"]):
+    if not within_scope(current, scope_record(db,entity,record), rule["scope"]):
         raise HTTPException(403,"Données hors de votre périmètre")
     return rule
 
 def can_view(current,db,entity,record):
     try:
-        return within_scope(current,record,may(current,db,entity,"view")["scope"])
+        return within_scope(current,scope_record(db,entity,record),may(current,db,entity,"view")["scope"])
     except HTTPException:
         return False
