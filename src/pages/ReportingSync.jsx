@@ -1,3 +1,4 @@
+import { useRhReferentials } from "@/lib/useRhReferentials";
 import React, { useState, useEffect } from "react";
 import RhPageHeader from "@/components/rh/RhPageHeader";
 import { sendMail } from "@/components/utils/emailTemplate";
@@ -31,6 +32,7 @@ const sessionToken = () => {
 
 export default function ReportingSyncPage() {
   const [currentUser, setCurrentUser] = useState(null);
+  const { departments, departmentLabels, loading: departmentLoading, error: departmentError } = useRhReferentials();
   const [data, setData] = useState({ absences: [], employees: [], leaves: [], workLogs: [], timeEntries: [], activities: [] });
   const [filters, setFilters] = useState({
     startDate: format(new Date(new Date().setMonth(new Date().getMonth() - 1)), 'yyyy-MM-dd'),
@@ -786,17 +788,6 @@ export default function ReportingSyncPage() {
     pendingLeaves: filtered.allLeaves.filter(l => l.status === 'pending').length
   };
 
-  const departmentLabels = {
-    direction_generale: "Direction Générale",
-    administratif_financier: "Administratif & Financier",
-    grand_projet_developpement: "Grand Projet & Développement",
-    bureau_abidjan: "Bureau Abidjan",
-    bureau_yamoussoukro: "Bureau Yamoussoukro",
-    bureau_daloa: "Bureau Daloa",
-    bureau_bouafle: "Bureau Bouaflé",
-    bureau_sinfra: "Bureau Sinfra",
-    bureau_issia: "Bureau Issia"
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-purple-50 p-4 md:p-8">
@@ -883,7 +874,7 @@ export default function ReportingSyncPage() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">Tous les départements</SelectItem>
-                            {Object.entries(departmentLabels).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                            {departments.map(d => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
