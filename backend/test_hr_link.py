@@ -74,6 +74,10 @@ class StaffProvisioningTests(unittest.TestCase):
                     json={"action":"approve","grade":grade,"office":office})
                 self.assertEqual(repeat.status_code,409,repeat.text)
 
+        finally:
+            account_workflow.mail_ready=old_ready
+            account_workflow.send_mail=old_send
+
     def test_external_profile_never_creates_employee(self):
         suffix=uuid.uuid4().hex[:8]
         grade="external_"+suffix
