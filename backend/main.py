@@ -375,10 +375,21 @@ def rh_referentials(current=Depends(account_user)):
     if current['role']!='admin':
         rule=may(current,db,'Employee','view')
         if rule['scope']!='all':
-            offices=[o for o in offices if within_scope(current,{
-                'office':o.get('office_name'), 'bureau_id':o.get('id'),
-                'bureau_code':o.get('code')},rule['scope']) or (
-                    rule['scope']=='department' and current.get('office')==o.get('office_name'))]
+            offices=[o for o in offices if (
+                rule['scope']=='office' and any(
+                    str(value or '').strip().casefold()==str(o.get(key) or '').strip().casefold()
+                    for value in [current.get('office'),current.get('bureau_id'),
+                                  current.get('bureau_code'),*(current.get('bureau_ids') or [])]
+                    for key in ('office_name','id','code')
+                    if value and o.get(key)
+                )
+            ) or (
+                rule['scope']=='department' and
+                str(current.get('office') or '').strip().casefold()==
+                str(o.get('office_name') or '').strip().casefold()
+            ) or rule['scope']=='own' and
+                str(current.get('office') or '').strip().casefold()==
+                str(o.get('office_name') or '').strip().casefold()]
         # Le département est sélectionnable uniquement lorsqu'il correspond
         # à l'un des bureaux autorisés, ou n'a pas de bureau assigné.
     office_ids={o['id'] for o in offices}
