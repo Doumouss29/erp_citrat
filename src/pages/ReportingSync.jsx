@@ -19,7 +19,7 @@ import { format } from "date-fns";
 import { syncAllData, verifyDataIntegrity } from "@/components/utils/dataSync";
 import { motion } from "framer-motion";
 import EvenementsTab from "@/components/reporting/EvenementsTab";
-import { canAccessRh } from "@/lib/rhAccess";
+import { loadRhRights, hasRhRight } from "@/lib/rhPermissions";
 import { loadWorkflowValidators, getLevel2Validator, getLevel3Validator } from "@/lib/workflowValidators";
 import { getMe } from "@/lib/rhSession";
 
@@ -32,6 +32,9 @@ const sessionToken = () => {
 
 export default function ReportingSyncPage() {
   const [currentUser, setCurrentUser] = useState(null);
+  const [rhRights, setRhRights] = useState({});
+  const [authLoading, setAuthLoading] = useState(true);
+  const [reportError, setReportError] = useState("");
   const { departments, departmentLabels, loading: departmentLoading, error: departmentError } = useRhReferentials();
   const [data, setData] = useState({ absences: [], employees: [], leaves: [], workLogs: [], timeEntries: [], activities: [] });
   const [filters, setFilters] = useState({
@@ -65,25 +68,29 @@ export default function ReportingSyncPage() {
   }, []);
 
   useEffect(() => {
-    loadWorkflowValidators().then(setValidators);
-  }, []);
-
-  // Chargement à l'ouverture seulement : les filtres (département, employé, période) sont
-  // appliqués en mémoire, ils ne doivent pas relancer le téléchargement de toutes les tables.
-  useEffect(() => {
-    if (canAccessRh(currentUser)) {
-      loadData();
+    if (currentUser?.role === "admin") {
+      loadWorkflowValidators().then(setValidators).catch(() => setValidators(null));
     }
-  }, [currentUser]);
+  }, [currentUser?.role]);
+
+  useEffect(() => {
+    if (currentUser && hasRhRight(rhRights, "reports", "view")) loadData();
+  }, [currentUser, rhRights]);
 
   const checkAuth = async () => {
+    setAuthLoading(true);
     try {
       const user = await getMe();
+      const grants = await loadRhRights(user);
+      setRhRights(grants);
       setCurrentUser(user);
-      if (!canAccessRh(user)) setLoading(false);
+      if (!hasRhRight(grants, "reports", "view")) setLoading(false);
     } catch (error) {
-      console.error("Error:", error);
+      console.error("Erreur de vérification des habilitations reporting RH :", error);
+      setReportError("Impossible de vérifier les droits de reporting RH.");
       setLoading(false);
+    } finally {
+      setAuthLoading(false);
     }
   };
 
@@ -100,28 +107,32 @@ export default function ReportingSyncPage() {
   };
 
   const loadData = async ({ fresh = false } = {}) => {
-    // Données gardées 2 min entre deux visites de la page (même session)
-    if (!fresh && reportingCache && reportingCache.token === sessionToken() && Date.now() - reportingCache.at < REPORTING_TTL) {
-      setData(reportingCache.data);
-      setLoading(false);
-      return;
-    }
+    // Une session est portée par cookie, pas par l'ancien token Base44.
+    // Ne jamais réutiliser un cache global potentiellement issu d'un autre compte.
     setLoading(true);
-    const [absences, employees, leaves, workLogs, timeEntries, activities] = await Promise.all([
-      listAll(base44.entities.Absence, "-created_date"),
-      listAll(base44.entities.Employee),
-      listAll(base44.entities.LeaveRequest, "-created_date"),
-      listAll(base44.entities.DailyWorkLog, "-date"),
-      listAll(base44.entities.TimeEntry, "-timestamp"),
-      listAll(base44.entities.ActivityReport, "-start_date")
-    ]);
-    const loaded = { absences, employees, leaves, workLogs, timeEntries, activities };
-    reportingCache = { token: sessionToken(), at: Date.now(), data: loaded };
-    setData(loaded);
-    setLoading(false);
+    setReportError("");
+    try {
+      const empty = { absences: [], employees: [], leaves: [], workLogs: [], timeEntries: [], activities: [] };
+      const can = (module) => hasRhRight(rhRights, module, "view");
+      const [absences, employees, leaves, workLogs, timeEntries, activities] = await Promise.all([
+        can("leave") ? listAll(base44.entities.Absence, "-created_date") : [],
+        can("employees") ? listAll(base44.entities.Employee) : [],
+        can("leave") ? listAll(base44.entities.LeaveRequest, "-created_date") : [],
+        can("time") ? listAll(base44.entities.DailyWorkLog, "-date") : [],
+        can("time") ? listAll(base44.entities.TimeEntry, "-timestamp") : [],
+        can("reports") ? listAll(base44.entities.ActivityReport, "-start_date") : [],
+      ]);
+      setData({ ...empty, absences, employees, leaves, workLogs, timeEntries, activities });
+    } catch (error) {
+      console.error("Erreur chargement des rapports RH", error);
+      setReportError("Certaines données sont indisponibles ou hors de votre périmètre. Vérifiez les permissions Employés, Congés et Pointage du profil.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSync = async () => {
+    if (currentUser?.role !== "admin") return;
     setSyncing(true);
     setSyncResults(null);
     try {
@@ -135,6 +146,7 @@ export default function ReportingSyncPage() {
   };
 
   const handleVerify = async () => {
+    if (currentUser?.role !== "admin") return;
     setVerifying(true);
     setVerifyResults(null);
     try {
@@ -749,7 +761,7 @@ export default function ReportingSyncPage() {
     doc.save(`${filename}_${format(new Date(), 'yyyy-MM-dd_HH-mm')}.pdf`);
   };
 
-  if (loading && !currentUser) {
+  if (authLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-purple-50 flex items-center justify-center">
         <div className="w-12 h-12 border-4 border-slate-200 border-t-purple-600 rounded-full animate-spin"></div>
@@ -757,7 +769,7 @@ export default function ReportingSyncPage() {
     );
   }
 
-  if (!canAccessRh(currentUser)) {
+  if (!hasRhRight(rhRights, "reports", "view")) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-red-50 p-8 flex items-center justify-center">
         <Card className="max-w-md shadow-2xl border-0">
@@ -767,7 +779,7 @@ export default function ReportingSyncPage() {
           </CardHeader>
           <CardContent className="p-6 text-center">
             <Lock className="w-12 h-12 text-red-400 mx-auto mb-4" />
-            <p className="text-slate-600">Cette section est réservée aux administrateurs RH.</p>
+            <p className="text-slate-600">Votre profil ne dispose pas du droit « Rapports RH : Consulter ».</p>
           </CardContent>
         </Card>
       </div>
@@ -794,6 +806,10 @@ export default function ReportingSyncPage() {
       <div className="max-w-6xl mx-auto">
         <RhPageHeader icon={BarChart3} title="Reporting & Synchronisation" mobileTitle="Reporting & Synchro"
           subtitle="Exports, relances et événements du personnel" />
+        {reportError && <Alert className="mb-4 border-red-200 bg-red-50">
+          <AlertTriangle className="h-4 w-4 text-red-600" />
+          <AlertDescription className="text-red-700">{reportError}</AlertDescription>
+        </Alert>}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="bg-slate-100 p-1 rounded-xl w-full flex gap-1 h-auto">
@@ -805,14 +821,14 @@ export default function ReportingSyncPage() {
               <span className="hidden sm:inline">Reporting</span>
               <span className="sm:hidden">Rapports</span>
             </TabsTrigger>
-            <TabsTrigger 
+            {currentUser?.role === "admin" && <TabsTrigger 
               value="sync" 
               className="flex-1 data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500 data-[state=active]:to-violet-600 data-[state=active]:text-white data-[state=inactive]:bg-transparent data-[state=inactive]:text-slate-600 rounded-lg py-2.5 text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1.5"
             >
               <Database className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Synchro & Relance</span>
               <span className="sm:hidden">Synchro</span>
-            </TabsTrigger>
+            </TabsTrigger>}
             <TabsTrigger 
               value="evenements" 
               className="flex-1 data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500 data-[state=active]:to-violet-600 data-[state=active]:text-white data-[state=inactive]:bg-transparent data-[state=inactive]:text-slate-600 rounded-lg py-2.5 text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1.5"
@@ -996,7 +1012,7 @@ export default function ReportingSyncPage() {
           </TabsContent>
 
           {/* TAB SYNCHRO & RELANCE */}
-          <TabsContent value="sync" className="space-y-6">
+          {currentUser?.role === "admin" && <TabsContent value="sync" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card className="shadow-xl border-0 bg-white">
                 <CardHeader className="border-b border-slate-100">
@@ -1321,7 +1337,7 @@ export default function ReportingSyncPage() {
                 </Card>
               </motion.div>
             )}
-          </TabsContent>
+          </TabsContent>}
 
           {/* TAB ÉVÉNEMENTS */}
           <TabsContent value="evenements" className="space-y-6">
