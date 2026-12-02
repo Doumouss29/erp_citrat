@@ -99,6 +99,15 @@ jobs:
           COOKIE_SECURE: 'true'
         run: python -m unittest backend.test_hr_link -v
 
+      - name: Tests du workflow RH autonome
+        env:
+          DATA_DIR: ${{ runner.temp }}/erp-citrat-rh-workflow
+          ADMIN_EMAIL: admin@example.invalid
+          ADMIN_PASSWORD: TestAdministrationMotDePasse2026!
+          SESSION_SECRET: ci-test-secret-longue-cle-de-test-ne-pas-utiliser-en-production
+          COOKIE_SECURE: 'true'
+        run: python -m unittest backend.test_rh_workflow -v
+
       - name: Validation Docker Compose
         run: |
           cp .env.example .env
