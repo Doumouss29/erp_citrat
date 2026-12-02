@@ -44,6 +44,9 @@ const employeesCache = makeCache(EMPLOYEES_TTL, () =>
 export const getMe = (options) => meCache.get(options);
 export const invalidateMe = () => meCache.invalidate();
 
+/** Fiche RH du compte courant, fournie sans lecture de l'annuaire complet. */
+export const getOwnRhEmployee = () => base44.rh.myEmployee();
+
 /** Tous les employés (jusqu'à 1000), partagés entre les pages. Ne pas modifier le tableau renvoyé. */
 export const getEmployees = (options) => employeesCache.get(options).then((list) => list || []);
 /** À appeler après toute création / modification / suppression d'employé. */
@@ -64,6 +67,11 @@ export const findEmployeeFor = (user, employees) => {
 
 /** Utilisateur + sa fiche employé, en parallèle. */
 export async function getMyEmployee(options) {
-  const [user, employees] = await Promise.all([getMe(options), getEmployees(options)]);
-  return { user, employees, employee: findEmployeeFor(user, employees) };
+  const user = await getMe(options);
+  if (user?.role !== "admin") {
+    const employee = await getOwnRhEmployee();
+    return {user, employees:[employee], employee};
+  }
+  const employees = await getEmployees(options);
+  return {user, employees, employee:findEmployeeFor(user, employees)};
 }
