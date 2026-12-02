@@ -15,6 +15,9 @@ const QUERY = "(prefers-color-scheme: dark)";
 const LIGHT_ONLY_PATHS = [
   "/bienvenue", "/connexion", "/inscription", "/forgot-password", "/reset-password",
   "/administration", "/politique", "/conditions", "/consentement", "/mes-donnees",
+  // ERP métier CITRAT : identité claire obligatoire (cartes et menus partagent les mêmes tokens).
+  // Le mode sombre du navigateur ou un ancien choix en localStorage ne doit pas altérer les modules.
+  "/rh", "/board", "/ecadastre", "/eguide", "/assistance", "/hse",
   "/coprociv", "/csst", "/assistance/suivi",
   "/board/activitespdf", "/board/rapportpdf",
   "/ecadastre/rapportcollecte",
