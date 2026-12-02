@@ -81,6 +81,22 @@ def sync_employee(conn, uid, account, profile, create_if_missing=True):
                  (employee_id,json.dumps(data,ensure_ascii=False),stamp,stamp))
     return (employee_id,True)
 
+def normalize_office_assignment(conn, profile):
+    """Update office IDs from the configured office name; refuse nonexistent offices."""
+    name=str(profile.get("office") or "").strip()
+    if not name:
+        profile.update({"bureau_id":"","bureau_ids":[],"bureau_code":""})
+        return profile
+    offices=conn.execute("SELECT id,payload FROM records WHERE entity='OfficeTerminal'").fetchall()
+    selected=[(row,json.loads(row["payload"])) for row in offices
+              if str(json.loads(row["payload"]).get("office_name") or "").strip().casefold()==name.casefold()]
+    if len(selected)!=1:
+        raise ValueError("Le bureau sélectionné est introuvable ou ambigu")
+    row,office=selected[0]
+    profile.update({"office":office["office_name"],"bureau_id":row["id"],
+                    "bureau_ids":[row["id"]],"bureau_code":office.get("code","")})
+    return profile
+
 def sync_user_from_db(conn,uid,create_if_missing=True):
     row=conn.execute("SELECT id,email,profile_json,account_status FROM users WHERE id=?",(uid,)).fetchone()
     if not row:
