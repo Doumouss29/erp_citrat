@@ -56,7 +56,8 @@ export const base44 = {
   },
   app: {getPublicSettings: () => request('/public-settings')},
   rh: {
-    myEmployee: () => request('/rh/my-employee')
+    myEmployee: () => request('/rh/my-employee'),
+    ensureMyEmployee: () => request('/rh/ensure-my-employee',{method:'POST',body:body({})})
   },
   permissions: {
     catalog: () => request('/permissions/catalog'),
