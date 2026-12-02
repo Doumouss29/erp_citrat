@@ -26,17 +26,17 @@ export default function TeamMonthCalendar({ events = [], month = new Date(), err
   const selectedEvents = selectedDay ? getEventsForDate(selectedDay) : [];
 
   return (
-    <Card className={`shadow-xl border-0 bg-white ${className}`}>
+    <Card className={`shadow-sm border border-[#DEE7F3] !bg-white !text-[#1E2A3A] rounded-2xl ${className}`}>
       <CardHeader className="border-b border-slate-100 p-4 sm:p-6">
         <div className="flex items-start gap-3">
           <div className="flex-shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-blue-50 flex items-center justify-center">
             <Calendar className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" />
           </div>
           <div className="min-w-0 flex-1">
-            <CardTitle className="text-base sm:text-xl font-bold text-slate-900 leading-tight">
+            <CardTitle className="text-base sm:text-xl font-bold text-[#123B83] leading-tight">
               Absences & Congés Planifiés
             </CardTitle>
-            <p className="mt-0.5 text-sm sm:text-base font-semibold text-blue-600 capitalize">
+            <p className="mt-0.5 text-sm sm:text-base font-semibold text-[#1D95BE] capitalize">
               {format(month, "MMMM yyyy", { locale: fr })}
             </p>
           </div>
@@ -67,12 +67,12 @@ export default function TeamMonthCalendar({ events = [], month = new Date(), err
                 type="button"
                 key={day.toISOString()}
                 onClick={() => setSelectedDay(day)}
-                className={`min-h-[56px] sm:min-h-[88px] p-0.5 sm:p-1 rounded-lg text-left transition-colors border
-                  ${weekend ? "bg-slate-100" : "bg-white hover:bg-slate-50"}
+                className={`citrat-calendar-day min-h-[56px] sm:min-h-[88px] p-0.5 sm:p-1 rounded-lg text-left transition-colors border
+                  ${weekend ? "bg-[#EDF2FA]" : "bg-white hover:bg-[#F4F8FE]"}
                   ${isToday ? "border-blue-500" : "border-transparent"}
                   ${isSelected ? "ring-2 ring-blue-400" : ""}`}
               >
-                <div className={`font-semibold text-center text-[10px] sm:text-sm ${isToday ? "text-blue-600" : "text-slate-700"}`}>
+                <div className={`font-semibold text-center text-[10px] sm:text-sm ${isToday ? "text-blue-600" : "text-[#24344C]"}`}>
                   {format(day, "d")}
                 </div>
                 {dayEvents.length > 0 && (
@@ -80,7 +80,7 @@ export default function TeamMonthCalendar({ events = [], month = new Date(), err
                     {dayEvents.slice(0, 2).map((ev) => (
                       <div
                         key={`${ev.kind}-${ev.id}`}
-                        className={`text-[7px] sm:text-[9px] text-white px-0.5 sm:px-1 py-0.5 rounded truncate text-center uppercase ${ev.kind === "conge" ? "bg-green-500" : "bg-orange-500"}`}
+                        className={`text-[7px] sm:text-[9px] text-white px-0.5 sm:px-1 py-0.5 rounded truncate text-center uppercase ${ev.kind === "conge" ? "bg-[#22A06B]" : "bg-[#F59E0B]"}`}
                       >
                         {firstName(ev.employee_name)}
                       </div>
