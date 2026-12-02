@@ -144,7 +144,7 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (referenceLoading || referenceError) return;
+    if (referenceLoading) return;
     if (!referentials.departments.some(d => d.value === formData.department)) {
       setReferenceError("Sélectionnez un département créé dans Administration → Départements.");
       return;
@@ -524,7 +524,7 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
                     {existingDepartmentIsLegacy && <p className="text-xs text-amber-700">Ancienne affectation à remplacer avant enregistrement.</p>}
                     <Select
                       value={formData.department || undefined}
-                      disabled={referenceLoading || !!referenceError}
+                      disabled={referenceLoading}
                       onValueChange={(value) => {
                         const selectedDept = departments.find(d => d.value === value);
                         const assignedOffice = offices.find(o => o.id === selectedDept?.office_id);
