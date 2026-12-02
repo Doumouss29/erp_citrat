@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from fastapi import FastAPI, Request, Response, HTTPException, Depends, Body
 from fastapi.responses import JSONResponse
 from backend.permissions import public_catalog, validate_permissions, validate_denials, may, require_record, within_scope, ENTITY_MODULE, resolve_rule
-from backend.hr_link import sync_user_from_db, normalize_office_assignment
+from backend.hr_link import sync_user_from_db, normalize_office_assignment, active_staff_profile
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('DATA_DIR', '/data'))
@@ -293,6 +293,32 @@ def audit_access(c, actor, subject, action):
 
 # Espace personnel RH : accès direct à sa propre fiche, indépendamment du
 # droit de consulter l'annuaire des salariés. Jamais de liste de collègues ici.
+@app.post('/api/rh/ensure-my-employee')
+def ensure_my_rh_employee(current=Depends(account_user)):
+    # Rattrapage des comptes approuvés avant l'activation des fiches RH automatiques.
+    # Refus pour les profils externes, comptes sans consentement ou sans application RH.
+    if current['role']=='admin':
+        raise HTTPException(403,'Synchronisation réservée au personnel interne')
+    if current.get('consentement_version')!='1':
+        raise HTTPException(403,'Notice de confidentialité à accepter')
+    with db() as c:
+        c.execute('BEGIN IMMEDIATE')
+        if not active_staff_profile(c,current.get('grade')):
+            raise HTTPException(403,'Profil non déclaré Personnel interne')
+        p=c.execute("SELECT payload FROM records WHERE entity='AccessProfile'").fetchall()
+        profile=next((json.loads(x['payload']) for x in p
+                      if json.loads(x['payload']).get('profile_id')==current.get('grade')),None)
+        if not profile or 'rhcgesn' not in (profile.get('apps') or []):
+            raise HTTPException(403,'Application RH non attribuée')
+        try:
+            result=sync_user_from_db(c,current['id'])
+        except ValueError as exc:
+            raise HTTPException(409,str(exc)) from exc
+        if result is None:
+            raise HTTPException(409,'Compte non éligible à une fiche RH')
+        c.execute('COMMIT')
+    return {'success':True,'employee_id':result[0],'created':result[1]}
+
 @app.get('/api/rh/my-employee')
 def my_rh_employee(current=Depends(account_user)):
     if current['role'] != 'admin':
