@@ -148,7 +148,7 @@ def within_scope(current, record, scope):
         ids={str(current.get("id") or "")}
         email=(current.get("email") or "").lower()
         owned=[record.get(k) for k in ("owner_id","user_id","created_by_id","employee_user_id")]
-        by_mail=[str(record.get(k) or "").lower() for k in ("owner_email","user_email","created_by")]
+        by_mail=[str(record.get(k) or "").lower() for k in ("owner_email","user_email","created_by","employee_email")]
         return any(x is not None and str(x) in ids for x in owned) or email in [x for x in by_mail if x]
     if scope=="office":
         allowed={str(x) for x in [current.get("bureau_id"),current.get("bureau_code"),current.get("office")] if x}
