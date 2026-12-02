@@ -233,7 +233,7 @@ export default function Layout({ children, currentPageName }) {
       color: "from-cyan-500 to-cyan-600"
     },
     {
-      title: "Profil & règlement",
+      title: "Profil & réglementation",
       short: "Profil",
       url: createPageUrl("ProfilReglementation"),
       icon: Users,
