@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from fastapi import FastAPI, Request, Response, HTTPException, Depends, Body
 from fastapi.responses import JSONResponse
 from backend.permissions import public_catalog, validate_permissions, validate_denials, may, require_record, within_scope, ENTITY_MODULE, resolve_rule
-from backend.hr_link import sync_user_from_db
+from backend.hr_link import sync_user_from_db, normalize_office_assignment
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('DATA_DIR', '/data'))
@@ -255,6 +255,9 @@ def admin_update_user(uid:str, changes:dict=Body(...),current=Depends(user)):
             if admin_count <= 1:
                 raise HTTPException(409,'Dernier administrateur : modification interdite')
         profile.update({k:v for k,v in changes.items() if k not in ('name','role')})
+        if 'office' in changes:
+            try: normalize_office_assignment(c,profile)
+            except ValueError as exc: raise HTTPException(422,str(exc)) from exc
         name=changes.get('name',row['name'])
         c.execute('UPDATE users SET name=?,role=?,profile_json=? WHERE id=?',
                   (name,new_role,json.dumps(profile,ensure_ascii=False),uid))
@@ -470,6 +473,9 @@ def function_placeholder(name:str, data:dict=Body(default={}), current=Depends(u
             if not row: raise HTTPException(404,'Utilisateur introuvable')
             profile=json.loads(row['profile_json'] or '{}')
             profile.update(changes)
+            if 'office' in changes:
+                try: normalize_office_assignment(c,profile)
+                except ValueError as exc: raise HTTPException(422,str(exc)) from exc
             c.execute('UPDATE users SET profile_json=? WHERE id=?',
                       (json.dumps(profile,ensure_ascii=False),uid))
             try:
