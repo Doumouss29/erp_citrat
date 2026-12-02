@@ -355,6 +355,65 @@ def my_rh_employee(current=Depends(account_user)):
                      'hire_date','contract_type','work_mode','photo_url')
     return {'id':record_id,**{key:emp[key] for key in personal_fields if key in emp}}
 
+@app.get('/api/rh/team-calendar')
+def team_calendar(start: str, end: str, current=Depends(account_user)):
+    # Remplacement local de l'ancienne fonction Base44 getTeamCalendar.
+    # N'expose ni motif de santé, ni document, ni données d'un autre bureau
+    # sans permission RH explicite.
+    from datetime import date
+    try:
+        start_day=date.fromisoformat(start)
+        end_day=date.fromisoformat(end)
+    except (ValueError,TypeError):
+        raise HTTPException(422,'Dates de calendrier invalides')
+    if end_day < start_day or (end_day-start_day).days>62:
+        raise HTTPException(422,'Période de calendrier limitée à 63 jours')
+    if current['role'] != 'admin':
+        if current.get('consentement_version')!='1':
+            raise HTTPException(403,'Notice de confidentialité à accepter')
+        with db() as c:
+            profiles=[json.loads(r['payload']) for r in c.execute(
+                "SELECT payload FROM records WHERE entity='AccessProfile'")]
+        profile=next((x for x in profiles if x.get('profile_id')==current.get('grade')),None)
+        if not profile or 'rhcgesn' not in (profile.get('apps') or []):
+            raise HTTPException(403,'Application RH non attribuée')
+        # Un agent ne voit par défaut que ses propres jours planifiés.
+        # Le partage d'équipe requiert une permission view de portée office/all.
+        rule=resolve_rule(current,db,'rhcgesn','leave')
+        team_scope=rule.get('scope') if rule and rule.get('view') else None
+        if team_scope not in ('office','all'):
+            team_scope=None
+    else:
+        team_scope='all'
+    events=[]
+    with db() as c:
+        for kind,entity in (('conge','LeaveRequest'),('absence','Absence')):
+            for row in c.execute("SELECT id,payload FROM records WHERE entity=?",(entity,)):
+                item=json.loads(row['payload'])
+                if item.get('status')!='approved':
+                    continue
+                begin=str(item.get('start_date') or '')[:10]
+                finish=str(item.get('end_date') or begin)[:10]
+                if not begin or not finish or finish<start or begin>end:
+                    continue
+                if current['role']!='admin':
+                    own=(str(item.get('employee_email') or '').strip().lower()==current['email'].strip().lower()
+                         or str(item.get('employee_user_id') or '')==current['id'])
+                    allowed=own
+                    if team_scope=='all':
+                        allowed=True
+                    elif team_scope=='office':
+                        candidate=str(item.get('office') or '').strip().casefold()
+                        assigned={str(v).strip().casefold() for v in
+                                  (current.get('office'),current.get('bureau_code')) if v}
+                        allowed=own or (bool(candidate) and candidate in assigned)
+                    if not allowed:
+                        continue
+                events.append({'id':row['id'],'kind':kind,
+                               'employee_name':str(item.get('employee_name') or 'Collègue')[:90],
+                               'start_date':begin,'end_date':finish})
+    return {'events':events}
+
 @app.get('/api/permissions/catalog')
 def permission_catalog(current=Depends(account_user)):
     return public_catalog()
