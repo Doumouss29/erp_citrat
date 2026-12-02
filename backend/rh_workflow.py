@@ -142,6 +142,34 @@ def balance_apply(conn,employee,kind,request,sign=1):
     if changes:
         write_row(conn,"Employee",employee["id"],{**employee,**changes})
 
+def notify(conn,email,kind,title,message,related_id):
+    email=lower(email)
+    if not email or "@" not in email:
+        return
+    create_row(conn,"Notification",{
+        "user_email":email,"type":kind,"title":title[:160],
+        "message":message[:1000],"related_id":related_id,"is_read":False
+    })
+
+def notification_recipients(conn,kind,employee,requester):
+    """Recipients allowed to approve this exact employee's request."""
+    target={"employee_id":employee["id"],"office":employee.get("office"),
+            "bureau_id":employee.get("bureau_id"),"department":employee.get("department")}
+    accounts=conn.execute("SELECT id,email,role,profile_json,account_status FROM users").fetchall()
+    result=set()
+    for row in accounts:
+        if row["account_status"]!="active" or lower(row["email"])==lower(requester):
+            continue
+        profile=json.loads(row["profile_json"] or "{}")
+        identity={**profile,"id":row["id"],"email":row["email"],"role":row["role"],
+                  "consentement_version":profile.get("consentement_version")}
+        try:
+            enforce_scope(identity,lambda: conn,ENTITIES[kind],"approve",target)
+        except HTTPException:
+            continue
+        result.add(row["email"])
+    return sorted(result)
+
 def workflow(db,current,body):
     if not isinstance(body,dict): raise HTTPException(422,"Objet JSON attendu")
     action=body.get("action")
@@ -226,6 +254,13 @@ def workflow(db,current,body):
                 record["leave_period"]=raw.get("leave_period") or "individuel"
             else: record["absence_type"]=raw.get("absence_type") or "autre"
             created=create_row(c,entity,record)
+            candidates=(notification_recipients(c,kind,employee,current["email"])
+                        if state=="pending_review" else
+                        [record.get(f"level{STATE_LEVELS[state]}_approver_email")])
+            for recipient in set(x for x in candidates if x):
+                notify(c,recipient,kind,"Nouvelle demande RH",
+                       "Une demande de congé ou d'absence attend une décision dans votre périmètre.",
+                       created["id"])
             c.execute("COMMIT")
             return {"data":{"success":True,"record":created}}
         rid=body.get("id")
@@ -290,6 +325,15 @@ def workflow(db,current,body):
                 updates["total_days"]=counted
         updated={**item,**updates}
         write_row(c,entity,rid,updated)
+        if updated["status"] in ("approved","rejected"):
+            notify(c,item.get("employee_email"),kind,"Décision sur votre demande RH",
+                   ("Votre demande a été approuvée." if approved else
+                    "Votre demande a été refusée. Consultez votre espace RH pour le détail."),
+                   rid)
+        elif updated["status"] in STATE_LEVELS and STATE_LEVELS[updated["status"]]:
+            next_email=item.get(f"level{STATE_LEVELS[updated['status']]}_approver_email")
+            notify(c,next_email,kind,"Demande RH à valider",
+                   "Une demande attend votre décision.",rid)
         c.execute("COMMIT")
         return {"data":{"success":True,"record":{**updated,"id":rid},"level":f"level{level}" if level else "review"}}
 
