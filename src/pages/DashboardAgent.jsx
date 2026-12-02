@@ -13,7 +13,7 @@ import { fr } from "date-fns/locale";
 import { usePullToRefresh, PullToRefreshIndicator } from "@/components/mobile/PullToRefresh";
 import ExternalHome from "@/components/rh/ExternalHome";
 import { isExternalUser } from "@/lib/externalAccess";
-import { getMe, getEmployees } from "@/lib/rhSession";
+import { getMe, getEmployees, getOwnRhEmployee } from "@/lib/rhSession";
 
 export default function DashboardAgentPage() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -37,14 +37,15 @@ export default function DashboardAgentPage() {
     setLoading(true);
     try {
       // Utilisateur et annuaire partagés avec le menu (déjà chargés la plupart du temps)
-      const [user, allEmployees] = await Promise.all([getMe(options), getEmployees(options)]);
+      const user = await getMe(options);
       setCurrentUser(user);
-
-      setAllEmployees(allEmployees);
-      let employeeData = allEmployees.find(emp => 
-        emp.email?.toLowerCase() === user.email?.toLowerCase() ||
-        emp.employee_code === user.employee_code
-      );
+      const employees = user?.role === "admin" ? await getEmployees(options) : [];
+      setAllEmployees(employees);
+      let employeeData = user?.role === "admin"
+        ? employees.find(emp => emp.portal_user_id === user.id ||
+            emp.email?.toLowerCase() === user.email?.toLowerCase() ||
+            (!!user.employee_code && emp.employee_code === user.employee_code))
+        : await getOwnRhEmployee();
 
       if (employeeData) {
         setEmployee(employeeData);
@@ -161,7 +162,7 @@ export default function DashboardAgentPage() {
     "bureau_issia": "from-orange-500 to-orange-600"
   };
 
-  const employeeColor = departmentColors[employee.department] || "from-slate-500 to-slate-600";
+  const employeeColor = "from-[#123B83] to-[#188CB4]";
 
   const cumulativeBalance = workLogs.length > 0 ? workLogs[0].cumulative_balance || 0 : 0;
   const todayLog = workLogs.find(log => log.date === format(new Date(), "yyyy-MM-dd"));
@@ -258,7 +259,7 @@ export default function DashboardAgentPage() {
   ];
 
   return (
-    <div ref={containerRef} className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 p-3 md:p-6 overflow-y-auto">
+    <div ref={containerRef} className="min-h-screen bg-[#F5F8FC] p-3 md:p-6 overflow-y-auto">
       <div className="max-w-7xl mx-auto">
         {isRefreshing && <PullToRefreshIndicator isRefreshing={true} pullDistance={100} />}
         <RhPageHeader eyebrow="Mon espace" title="Mon tableau de bord"
@@ -287,11 +288,11 @@ export default function DashboardAgentPage() {
                 transition={{ delay: index * 0.05 }}
                 className="min-w-0"
               >
-                <Card className="h-full shadow-sm border border-slate-200 bg-white overflow-hidden hover:shadow-md transition-shadow">
+                <Card className="h-full !bg-white !text-[#1E2A3A] shadow-sm border border-[#DFE7F2] rounded-2xl overflow-hidden hover:shadow-md transition-shadow">
                   <CardContent className="p-0 h-full flex flex-col">
-                    <div className={`bg-gradient-to-r ${stat.bgColor} px-3 py-2 sm:p-3 flex items-center justify-between gap-2`}>
-                      <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-white flex-none" />
-                      <span className="bg-white/20 text-white text-xs font-semibold rounded-full px-2 py-0.5 truncate">{stat.badge}</span>
+                    <div className="bg-[#EEF5FD] px-3 py-2 sm:p-3 flex items-center justify-between gap-2 border-b border-[#DAE6F5]">
+                      <span className="inline-flex items-center justify-center rounded-lg bg-white p-2 text-[#123B83]"><Icon className="w-5 h-5" /></span>
+                      <span className="bg-white text-[#123B83] border border-[#DAE6F5] text-xs font-semibold rounded-full px-2 py-0.5 truncate">{stat.badge}</span>
                     </div>
                     <div className="p-3 sm:p-4 flex-1 flex flex-col">
                       <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug line-clamp-2">{stat.title}</p>
