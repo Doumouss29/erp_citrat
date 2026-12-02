@@ -63,7 +63,8 @@ export const base44 = {
     config: () => request('/public/auth-config'),
     registrations: () => request('/admin/registrations'),
     decide: (id,data) => request('/admin/registrations/'+encodeURIComponent(id)+'/decision',{method:'POST',body:body(data)}),
-    accountStatus: (id,status) => request('/admin/accounts/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:body({status})})
+    accountStatus: (id,status) => request('/admin/accounts/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:body({status})}),
+    syncEmployee: id => request('/admin/accounts/'+encodeURIComponent(id)+'/sync-employee',{method:'POST',body:body({})})
   },
   functions: {invoke: async (name, payload = {}) => request(`/functions/${encodeURIComponent(name)}`,{method:'POST',body:body(payload)})},
   integrations: {Core: new Proxy({}, {get: (_, name) => async () => {throw new Error(`Integration ${String(name)} not migrated yet`);}})},
