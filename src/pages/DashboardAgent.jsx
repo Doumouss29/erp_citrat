@@ -205,7 +205,12 @@ export default function DashboardAgentPage() {
   const totalRemainingDays = (employee?.remaining_year_days || 0) + (employee?.remaining_december_days || 0);
 
   // Calculer solde absence (utiliser totalAbsenceDays calculé localement)
-  const absenceDaysRemaining = Math.max(0, 10 - totalAbsenceDays);
+  // Aucun quota d'absence inventé : la limite est définie par les RH.
+  const allowedAbsenceDays = Number.isFinite(Number(employee?.absence_days_entitlement))
+    && employee?.absence_days_entitlement != null
+      ? Number(employee.absence_days_entitlement) : null;
+  const absenceDaysRemaining = allowedAbsenceDays == null
+    ? null : Math.max(0,allowedAbsenceDays-totalAbsenceDays);
 
   const stats = [
     {
@@ -242,15 +247,15 @@ export default function DashboardAgentPage() {
     },
     {
       title: "Solde Absence",
-      value: `${absenceDaysRemaining}j`,
-      subtitle: `${totalAbsenceDays} jour(s) utilisé(s) sur 10`,
+      value: absenceDaysRemaining == null ? "À définir" : `${absenceDaysRemaining}j`,
+      subtitle: allowedAbsenceDays == null ? "Quota à configurer par les RH" : `${totalAbsenceDays} jour(s) utilisé(s) sur ${allowedAbsenceDays}`,
       icon: FileX,
       bgColor: "from-slate-500 to-slate-700",
       badge: "Restant"
     },
     {
       title: "Solde Congés",
-      value: `${totalRemainingDays}j`,
+      value: employee?.remaining_year_days == null && employee?.remaining_december_days == null ? "À définir" : `${totalRemainingDays}j`,
       subtitle: `Jan-Nov: ${employee?.remaining_year_days || 0}j | Déc: ${employee?.remaining_december_days || 0}j`,
       icon: Calendar,
       bgColor: "from-rose-500 to-rose-600",
