@@ -445,6 +445,12 @@ def my_permissions(current=Depends(account_user)):
 def scoped_list(name,current,query=None,sort='-created_date',limit=100,skip=0):
     if current['role']=='admin':
         return select(name,query,sort,limit,skip)
+    if name=='Notification':
+        # Les notifications appartiennent à leur destinataire et ne sont jamais
+        # consultables par les autres salariés, même au sein du même bureau.
+        email=str(current.get('email') or '').strip().casefold()
+        return select(name,query,sort,limit,skip,
+            predicate=lambda row: str(row.get('user_email') or '').strip().casefold()==email)
     if name=='AccessProfile':
         grade=current.get('grade','')
         if not grade: return []
@@ -562,8 +568,14 @@ def update_record(name:str,record_id:str,data:dict=Body(...),current=Depends(acc
             validated_payload(name,{'permissions':updated.get('permissions') or {},
                                    'apps':updated.get('apps') or []})
         if current['role']!='admin':
-            require_record(current,db,name,'edit',old)
-            require_record(current,db,name,'edit',updated)
+            if name=='Notification':
+                if str(old.get('user_email') or '').strip().casefold()!=str(current['email']).strip().casefold():
+                    raise HTTPException(403,"Notification hors de votre compte")
+                if set(data)!={"is_read"} or type(data.get("is_read")) is not bool:
+                    raise HTTPException(422,"Seul l'état lu/non lu peut être modifié")
+            else:
+                require_record(current,db,name,'edit',old)
+                require_record(current,db,name,'edit',updated)
         now=datetime.now(timezone.utc).isoformat()
         c.execute('UPDATE records SET payload=?,updated_date=? WHERE entity=? AND id=?',
                   (json.dumps(updated,ensure_ascii=False),now,name,record_id))
@@ -578,7 +590,12 @@ def delete_record(name:str,record_id:str,current=Depends(account_user)):
         row=c.execute('SELECT * FROM records WHERE entity=? AND id=?',(name,record_id)).fetchone()
         if not row: raise HTTPException(404,'Record not found')
         if current['role']!='admin':
-            require_record(current,db,name,'delete',decorate(row))
+            if name=='Notification':
+                payload=json.loads(row['payload'])
+                if str(payload.get('user_email') or '').strip().casefold()!=str(current['email']).strip().casefold():
+                    raise HTTPException(403,"Notification hors de votre compte")
+            else:
+                require_record(current,db,name,'delete',decorate(row))
         c.execute('DELETE FROM records WHERE entity=? AND id=?',(name,record_id))
         if name=='AccessProfile':
             audit_access(c,current['id'],record_id,'profile_deleted')
