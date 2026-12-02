@@ -151,7 +151,7 @@ def notify(conn,email,kind,title,message,related_id):
         "message":message[:1000],"related_id":related_id,"is_read":False
     })
 
-def notification_recipients(conn,kind,employee,requester):
+def notification_recipients(db,conn,kind,employee,requester):
     """Recipients allowed to approve this exact employee's request."""
     target={"employee_id":employee["id"],"office":employee.get("office"),
             "bureau_id":employee.get("bureau_id"),"department":employee.get("department")}
@@ -164,7 +164,7 @@ def notification_recipients(conn,kind,employee,requester):
         identity={**profile,"id":row["id"],"email":row["email"],"role":row["role"],
                   "consentement_version":profile.get("consentement_version")}
         try:
-            enforce_scope(identity,lambda: conn,ENTITIES[kind],"approve",target)
+            enforce_scope(identity,db,ENTITIES[kind],"approve",target)
         except HTTPException:
             continue
         result.add(row["email"])
@@ -254,7 +254,7 @@ def workflow(db,current,body):
                 record["leave_period"]=raw.get("leave_period") or "individuel"
             else: record["absence_type"]=raw.get("absence_type") or "autre"
             created=create_row(c,entity,record)
-            candidates=(notification_recipients(c,kind,employee,current["email"])
+            candidates=(notification_recipients(db,c,kind,employee,current["email"])
                         if state=="pending_review" else
                         [record.get(f"level{STATE_LEVELS[state]}_approver_email")])
             for recipient in set(x for x in candidates if x):
