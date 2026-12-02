@@ -22,6 +22,7 @@ import { DEPARTURE_REASONS, SOON_DAYS, contractLabel, daysUntil, endDateOf, isIn
 import LeaveFormHR from "@/components/leaves/LeaveFormHR";
 import { employeeDataFor } from "@/lib/rhAccess";
 import { loadRhRights, hasRhRight } from "@/lib/rhPermissions";
+import { useRhReferentials } from "@/lib/useRhReferentials";
 import { loadWorkflowValidators, isReadOnlyValidator } from "@/lib/workflowValidators";
 // Function métier en cours de migration : l’API retourne HTTP 501 tant que non implémentée.
 const syncLeaveBalances = async (payload = {}) => ({ data: await base44.functions.invoke("syncLeaveBalances", payload) });
@@ -67,6 +68,7 @@ export default function GestionPersonnelPage() {
   const [rhRights, setRhRights] = useState({});
   const [loadError, setLoadError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const { departments, departmentLabels, loading: departmentLoading, error: departmentError } = useRhReferentials();
   const [departmentFilter, setDepartmentFilter] = useState("all");
   const [contractFilter, setContractFilter] = useState("all");
   const [showEmployeeForm, setShowEmployeeForm] = useState(false);
@@ -394,29 +396,7 @@ export default function GestionPersonnelPage() {
   // Pastille de l'onglet : décisions à prendre (à statuer + à venir)
   const filteredDepartures = [...depGroups.a_statuer, ...depGroups.a_venir];
 
-  const departmentColors = {
-    direction_generale: "bg-purple-100 text-purple-800 border-purple-200",
-    administratif_financier: "bg-blue-100 text-blue-800 border-blue-200",
-    grand_projet_developpement: "bg-green-100 text-green-800 border-green-200",
-    bureau_abidjan: "bg-cyan-100 text-cyan-800 border-cyan-200",
-    bureau_yamoussoukro: "bg-teal-100 text-teal-800 border-teal-200",
-    bureau_daloa: "bg-emerald-100 text-emerald-800 border-emerald-200",
-    bureau_bouafle: "bg-orange-100 text-orange-800 border-orange-200",
-    bureau_sinfra: "bg-pink-100 text-pink-800 border-pink-200",
-    bureau_issia: "bg-rose-100 text-rose-800 border-rose-200"
-  };
-
-  const departmentLabels = {
-    direction_generale: "Direction Générale",
-    administratif_financier: "Administratif & Financier",
-    grand_projet_developpement: "Grand Projet & Développement",
-    bureau_abidjan: "Bureau Abidjan",
-    bureau_yamoussoukro: "Bureau Yamoussoukro",
-    bureau_daloa: "Bureau Daloa",
-    bureau_bouafle: "Bureau Bouaflé",
-    bureau_sinfra: "Bureau Sinfra",
-    bureau_issia: "Bureau Issia"
-  };
+  const departmentBadgeClass = "bg-[#EEF5FD] text-[#123B83] border-[#D8E6F5]";
 
   if (checkingAuth) {
     return (
@@ -550,21 +530,21 @@ export default function GestionPersonnelPage() {
                       <Filter className="w-4 h-4" />
                       Filtrer par département
                     </Label>
-                    <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+                    {departmentError && <p role="alert" className="text-xs text-red-700">{departmentError}</p>}
+                    {!departmentLoading && !departmentError && departments.length === 0 && (
+                      <p className="text-xs text-slate-600">Aucun département créé dans Administration.</p>
+                    )}
+                    <Select value={departmentFilter} onValueChange={setDepartmentFilter} disabled={departmentLoading || !!departmentError}>
                       <SelectTrigger className="h-12 border border-[#0C3D85]/15 bg-white rounded-xl focus:ring-[#0C3D85]/30">
                         <SelectValue placeholder="Tous les départements" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">Tous les départements</SelectItem>
-                        <SelectItem value="direction_generale">Direction Générale</SelectItem>
-                        <SelectItem value="administratif_financier">Administratif & Financier</SelectItem>
-                        <SelectItem value="grand_projet_developpement">Grand Projet & Développement</SelectItem>
-                        <SelectItem value="bureau_abidjan">Bureau Abidjan</SelectItem>
-                        <SelectItem value="bureau_yamoussoukro">Bureau Yamoussoukro</SelectItem>
-                        <SelectItem value="bureau_daloa">Bureau Daloa</SelectItem>
-                        <SelectItem value="bureau_bouafle">Bureau Bouaflé</SelectItem>
-                        <SelectItem value="bureau_sinfra">Bureau Sinfra</SelectItem>
-                        <SelectItem value="bureau_issia">Bureau Issia</SelectItem>
+                        {departments.map(department => (
+                          <SelectItem key={department.value} value={department.value}>
+                            {department.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -669,7 +649,7 @@ export default function GestionPersonnelPage() {
                       </div>
                     </CardHeader>
                     <CardContent className="p-6 space-y-4">
-                      <div className={`${departmentColors[employee.department] || 'bg-slate-100 text-slate-800'} rounded-xl p-3 border-2`}>
+                      <div className={`${departmentBadgeClass} rounded-xl p-3 border-2`}>
                         <div className="flex items-center gap-2 mb-1">
                           <Briefcase className="w-4 h-4" />
                           <span className="font-bold text-xs uppercase">{departmentLabels[employee.department] || employee.department}</span>
