@@ -57,6 +57,7 @@ export const base44 = {
   app: {getPublicSettings: () => request('/public-settings')},
   rh: {
     teamCalendar: (start,end) => request('/rh/team-calendar?'+new URLSearchParams({start,end})),
+    workflowValidators: () => request('/rh/workflow/validators'),
     myEmployee: () => request('/rh/my-employee'),
     ensureMyEmployee: () => request('/rh/ensure-my-employee',{method:'POST',body:body({})})
   },
