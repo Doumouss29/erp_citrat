@@ -273,16 +273,16 @@ export default function DashboardAgentPage() {
             <img
               src={employee.photo_url}
               alt={`${employee.first_name} ${employee.last_name}`}
-              className="w-14 h-14 md:w-16 md:h-16 rounded-full object-cover ring-2 ring-[#d4af6a] shadow-lg flex-none"
+              className="w-14 h-14 md:w-16 md:h-16 rounded-full object-cover ring-2 ring-[#CBDFF5] shadow-lg flex-none"
             />
           ) : (
-            <div className="w-14 h-14 md:w-16 md:h-16 rounded-full bg-[#0C3D85] ring-2 ring-[#d4af6a] flex items-center justify-center text-[#d4af6a] text-2xl font-bold flex-none">
+            <div className="w-14 h-14 md:w-16 md:h-16 rounded-full bg-[#0C3D85] ring-2 ring-[#CBDFF5] flex items-center justify-center text-white text-2xl font-bold flex-none">
               {employee?.first_name?.[0]?.toUpperCase() || employee?.last_name?.[0]?.toUpperCase() || 'U'}
             </div>
           )} />
 
         {/* 2 tuiles par ligne sur mobile, 3 sur tablette et ordinateur */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
           {stats.map((stat, index) => {
             const Icon = stat.icon;
             return (
@@ -300,9 +300,9 @@ export default function DashboardAgentPage() {
                       <span className="bg-white text-[#123B83] border border-[#DAE6F5] text-xs font-semibold rounded-full px-2 py-0.5 truncate">{stat.badge}</span>
                     </div>
                     <div className="p-3 sm:p-4 flex-1 flex flex-col">
-                      <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug line-clamp-2">{stat.title}</p>
-                      <p className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900 leading-none tabular-nums">{stat.value}</p>
-                      <p className="mt-auto pt-2 text-xs text-slate-500 leading-snug line-clamp-2">{stat.subtitle}</p>
+                      <p className="text-sm font-semibold text-[#475569] leading-snug line-clamp-2">{stat.title}</p>
+                      <p className="mt-2 text-2xl sm:text-3xl font-bold text-[#132D57] leading-none tabular-nums">{stat.value}</p>
+                      <p className="mt-auto pt-3 text-xs text-[#64748B] leading-snug line-clamp-2">{stat.subtitle}</p>
                     </div>
                   </CardContent>
                 </Card>
