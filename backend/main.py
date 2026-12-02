@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from backend.permissions import public_catalog, validate_permissions, validate_denials, may, require_record, within_scope, scope_record, ENTITY_MODULE, resolve_rule
 from backend.hr_link import sync_user_from_db, normalize_office_assignment, active_staff_profile
 from backend.rh_workflow import workflow as run_rh_workflow, sync_employee_email, sync_balances
+from backend.pointage import run_pointage
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('DATA_DIR', '/data'))
@@ -588,6 +589,8 @@ def function_placeholder(name:str, data:dict=Body(default={}), current=Depends(a
     # Fonctions métier migrées ; le serveur contrôle les permissions et la portée.
     if name == 'rhRequest':
         return run_rh_workflow(db,current,data)
+    if name == 'pointage':
+        return run_pointage(db,current,data)
     if name == 'syncEmployeeEmail':
         return sync_employee_email(db,current,data)
     if name == 'syncLeaveBalances':
