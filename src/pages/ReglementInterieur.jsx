@@ -3,9 +3,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useBrandLogos } from "@/lib/brandLogos";
 
 export default function ReglementInterieurPage() {
   const navigate = useNavigate();
+  const { login: citratLogo } = useBrandLogos();
   const [expandedPages, setExpandedPages] = React.useState({});
 
   const togglePage = (index) => {
@@ -28,33 +30,45 @@ export default function ReglementInterieurPage() {
         </Button>
 
         <Card className="shadow-2xl border-0 bg-white overflow-hidden">
-          {/* Page de Couverture */}
-          <div className="bg-gradient-to-br from-slate-800 via-slate-700 to-slate-900 text-white p-6 md:p-12 text-center relative overflow-hidden">
-            <div className="absolute inset-0 opacity-10">
-              <div className="absolute top-0 left-0 w-full h-full bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIvPjwvcGF0dGVybj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNncmlkKSIvPjwvc3ZnPg==')]"></div>
-            </div>
-            <div className="relative z-10">
-              <img 
-                src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/68dea3af6d9b2b5362a21577/567047ce7_cgesn.jpg" 
-                alt="Logo CITRAT" 
-                className="w-16 h-16 md:w-24 md:h-24 mx-auto mb-4 md:mb-8 rounded-xl shadow-2xl bg-white p-2"
-              />
-              <h1 className="text-2xl md:text-5xl font-bold mb-2 md:mb-4">RÈGLEMENT INTÉRIEUR</h1>
-              <h2 className="text-lg md:text-3xl font-semibold mb-4 md:mb-8">Cabinet de Géomètre Expert</h2>
-              <h3 className="text-base md:text-2xl mb-6 md:mb-12">Soro Nanga</h3>
-              <div className="inline-block bg-white/10 backdrop-blur-sm rounded-xl px-4 py-2 md:px-8 md:py-4 border border-white/20">
-                <p className="text-xs md:text-sm text-slate-200">Société à Responsabilité limitée</p>
-                <p className="text-xs text-slate-300 mt-1">BP 718 Abidjan 06, Adjamé Williamsville</p>
+          {/* Couverture CITRAT : aucune mention juridique ni date d'approbation n'est
+              reprise de l'ancien cabinet tant que le règlement CITRAT n'est pas validé. */}
+          <section className="relative overflow-hidden bg-gradient-to-br from-[#091F68] via-[#123B83] to-[#176A9A] px-6 py-12 text-center text-white md:px-12 md:py-16">
+            <div className="relative z-10 mx-auto max-w-3xl">
+              <div className="mx-auto mb-7 flex h-28 w-48 items-center justify-center rounded-2xl bg-white p-3 shadow-lg md:h-36 md:w-60">
+                <img
+                  src={citratLogo}
+                  alt="Logo du cabinet CITRAT"
+                  className="h-full w-full object-contain"
+                />
               </div>
-              <div className="mt-6 md:mt-12 text-slate-300 text-xs md:text-sm">
-                <p>Approuvé le 26 janvier 2023</p>
-                <p>En vigueur depuis février 2023</p>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.3em] text-[#AEDCF6]">
+                Portail digital CITRAT
+              </p>
+              <h1 className="text-3xl font-extrabold tracking-tight md:text-5xl">
+                RÈGLEMENT INTÉRIEUR
+              </h1>
+              <div className="mx-auto my-6 h-1 w-20 rounded-full bg-[#1FA6D0]" />
+              <h2 className="text-xl font-bold md:text-3xl">CITRAT</h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#E1EAF8] md:text-lg">
+                Cabinet Ivoirien des Travaux Topographiques · Géomètre Expert
+              </p>
+              <div className="mx-auto mt-9 max-w-xl rounded-xl border border-white/25 bg-white/10 px-5 py-4">
+                <p className="text-sm font-semibold text-white">Version CITRAT à formaliser</p>
+                <p className="mt-1 text-xs leading-relaxed text-[#DBEAFE] md:text-sm">
+                  Texte et approbation réglementaire en attente de vérification par le cabinet.
+                </p>
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* Contenu du Règlement avec pages scannées */}
+          {/* Les PDF historiques ne sont pas modifiés dans cette étape. */}
           <CardContent className="p-4 space-y-3 bg-white">
+            <div role="note" className="rounded-xl border border-[#E6D6B0] bg-[#FFF9ED] p-4 text-left text-sm text-[#704F18]">
+              <p className="font-bold">Documents historiques — non applicables en l'état à CITRAT</p>
+              <p className="mt-1 leading-relaxed">
+                Les pages ci-dessous proviennent de l'ancien cabinet. Elles sont conservées provisoirement pour la reprise du document et ne doivent pas être considérées comme le règlement intérieur officiel de CITRAT.
+              </p>
+            </div>
             {/* Pages scannées redimensionnées */}
             {[
               { url: 'https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/68dea3af6d9b2b5362a21577/69246f6d9_REGLEMENTINTERIEUR-2.pdf', title: 'Sommaire détaillé', page: 1 },
@@ -105,13 +119,13 @@ export default function ReglementInterieurPage() {
             ))}
           </CardContent>
 
-          {/* Footer */}
-          <div className="bg-slate-100 p-4 md:p-6 text-center text-xs md:text-sm text-slate-600 border-t-2 border-slate-200">
-            <p className="font-semibold">Cabinet de Géomètre Expert - Soro Nanga (CITRAT)</p>
-            <p className="mt-1">BP 718 Abidjan 06, Adjamé Williamsville CR 51099</p>
-            <p className="mt-1 text-xs md:text-sm">cgesn2007@yahoo.fr • Tél/Fax: 20-37-02-05 • 22-78-18-18 • 08-85-02-52</p>
-            <p className="mt-2 md:mt-3 text-xs text-slate-500">Document officiel approuvé par l'Inspection du Travail et déposé au greffe du Tribunal du Travail d'Abidjan</p>
-          </div>
+          {/* Pied de page propre à CITRAT, sans coordonnées ni validation inventées. */}
+          <footer className="border-t border-[#DDE7F4] bg-[#F5F8FC] p-5 text-center text-sm text-[#42536E] md:p-7">
+            <p className="font-bold text-[#091F68]">CITRAT — Cabinet Ivoirien des Travaux Topographiques · Géomètre Expert</p>
+            <p className="mt-2 text-xs">
+              Document en cours d'adaptation. Les références et validations de l'ancien cabinet ne sont pas reprises pour CITRAT.
+            </p>
+          </footer>
         </Card>
       </div>
     </div>
