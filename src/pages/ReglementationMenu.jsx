@@ -12,14 +12,6 @@ export default function ReglementationMenuPage() {
 
   const categories = [
     {
-      id: "reglement",
-      title: "Règlement Intérieur",
-      icon: FileText,
-      color: "from-blue-500 to-blue-600",
-      items: [],
-      directLink: createPageUrl("ReglementInterieur")
-    },
-    {
       id: "organigramme",
       title: "Organigramme",
       icon: Building2,
