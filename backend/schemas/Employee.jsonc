@@ -916,6 +916,18 @@
     "bureau_id": {
       "type": "string",
       "description": "Identifiant stable du bureau de rattachement."
+    },
+    "leave_year_entitlement": {
+      "type": "number",
+      "description": "Droits annuels explicitement attribués par le service RH, sans valeur par défaut."
+    },
+    "leave_december_entitlement": {
+      "type": "number",
+      "description": "Droits de congés collectifs de décembre explicitement attribués par le service RH."
+    },
+    "absence_days_entitlement": {
+      "type": "number",
+      "description": "Plafond d'absences applicable, fixé par le service RH."
     }
   },
   "required": [
