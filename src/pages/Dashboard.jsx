@@ -17,7 +17,7 @@ import PerformanceIndicators from "@/components/dashboard/PerformanceIndicators"
 import DemographicKPIs from "@/components/reporting/DemographicKPIs";
 import { useNavigate, Navigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { canAccessRh } from "@/lib/rhAccess";
+import { loadRhRights, hasRhRight, hasRhManagement } from "@/lib/rhPermissions";
 import { loadWithRetry, logClientError } from "@/lib/resilientLoad";
 import { autoGridStyle } from "@/components/cgesn/StatCard";
 import { getMe, getEmployees } from "@/lib/rhSession";
@@ -26,6 +26,7 @@ const PAGE = "Dashboard";
 
 export default function DashboardPage() {
   const [currentUser, setCurrentUser] = useState(null);
+  const [rhRights, setRhRights] = useState({});
   const [employee, setEmployee] = useState(null);
   const [workLogs, setWorkLogs] = useState([]);
   const [absences, setAbsences] = useState([]);
@@ -57,7 +58,9 @@ export default function DashboardPage() {
       const user = await getMe();
       setCurrentUser(user);
 
-      const isHR = canAccessRh(user);
+      const rights = await loadRhRights(user);
+      setRhRights(rights);
+      const isHR = hasRhManagement(rights);
 
       if (isHR) {
         const now = new Date();
@@ -147,7 +150,7 @@ export default function DashboardPage() {
     );
   }
 
-  const isHR = canAccessRh(currentUser);
+  const isHR = hasRhManagement(rhRights);
 
   // Les agents ont leur propre tableau de bord (DashboardAgent).
   if (currentUser && !isHR) {
