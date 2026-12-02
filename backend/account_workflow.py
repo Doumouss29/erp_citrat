@@ -12,7 +12,7 @@ import smtplib
 from email.message import EmailMessage
 from datetime import datetime, timezone
 from urllib.parse import quote
-from backend.hr_link import sync_employee
+from backend.hr_link import sync_employee, sync_user_from_db, active_staff_profile
 from fastapi import Body, Depends, HTTPException, Request
 
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$")
@@ -324,6 +324,28 @@ def install(app, db, hash_pw, verify_pw, secret):
                     "mail_delivered":False}
         return {"success":True,"status":"approved" if action=="approve" else "rejected",
                 "mail_delivered":True}
+
+    @app.post("/api/admin/accounts/{uid}/sync-employee")
+    def sync_account_employee(uid: str, current=Depends(admin_user)):
+        # Rattache également les comptes approuvés avant l'évolution.
+        with db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            row=c.execute("SELECT id,role,profile_json FROM users WHERE id=?",(uid,)).fetchone()
+            if not row:
+                raise HTTPException(404,"Compte introuvable")
+            if row["role"]=="admin":
+                raise HTTPException(422,"Le compte administrateur n'est pas une fiche RH")
+            profile=json.loads(row["profile_json"] or "{}")
+            if not active_staff_profile(c,profile.get("grade")):
+                raise HTTPException(422,"Le profil de ce compte n'est pas marqué Personnel interne")
+            try:
+                result=sync_user_from_db(c,uid)
+            except ValueError as exc:
+                raise HTTPException(409,str(exc)) from exc
+            if result is None:
+                raise HTTPException(409,"Ce compte doit être actif et avoir un profil Personnel interne")
+            c.commit()
+        return {"success":True,"employee_id":result[0],"created":result[1]}
 
     @app.patch("/api/admin/accounts/{uid}/status")
     def account_status(uid: str,data: dict = Body(...),current=Depends(admin_user)):
