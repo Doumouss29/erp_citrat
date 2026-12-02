@@ -13,7 +13,7 @@ import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import jsPDF from "jspdf";
 import { loadWithRetry } from "@/lib/resilientLoad";
-import { canAccessRh } from "@/lib/rhAccess";
+import { loadRhRights, hasRhRight } from "@/lib/rhPermissions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { RefreshCw } from "lucide-react";
 import { formatHoursMinutes, formatHoursMinutesWithSign } from "@/components/utils/timeFormat";
@@ -124,6 +124,7 @@ const calculateLegalHours = (entryTime, exitTime, breakStartTime = null, breakEn
 
 export default function RapportsPointagePage() {
   const [currentUser, setCurrentUser] = useState(null);
+  const [rhRights, setRhRights] = useState({});
   const [employees, setEmployees] = useState([]);
   const [timeEntries, setTimeEntries] = useState([]);
   const [workLogs, setWorkLogs] = useState([]);
@@ -187,7 +188,9 @@ export default function RapportsPointagePage() {
       const user = await getMe();
       setCurrentUser(user);
 
-      if (canAccessRh(user)) {
+      const rights = await loadRhRights(user);
+      setRhRights(rights);
+      if (hasRhRight(rights,"time","view")) {
         // Chargement indépendant + relance : un échec n'efface plus le reste de la page.
         const [periodResults, others] = await Promise.all([
           fetchPeriodData(),
@@ -219,7 +222,7 @@ export default function RapportsPointagePage() {
   const firstPeriodRun = React.useRef(true);
   useEffect(() => {
     if (firstPeriodRun.current) { firstPeriodRun.current = false; return; }
-    if (!canAccessRh(currentUser)) return;
+    if (!hasRhRight(rhRights,"time","view")) return;
     if (startDate && endDate && startDate > endDate) return;
     let cancelled = false;
     (async () => {
@@ -248,6 +251,7 @@ export default function RapportsPointagePage() {
   };
 
   const handleSaveMotif = async (employeeCode, date) => {
+    if (!hasRhRight(rhRights,"time","edit")) { alert("Modification des pointages non autorisée."); return; }
     const workLog = workLogs.find(log => 
       log.employee_code === employeeCode && log.date === date
     );
@@ -659,7 +663,7 @@ export default function RapportsPointagePage() {
     );
   }
 
-  if (!canAccessRh(currentUser)) {
+  if (!hasRhRight(rhRights,"time","view")) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-red-50 p-4 md:p-8 flex items-center justify-center">
         <Card className="max-w-md shadow-2xl">
@@ -669,7 +673,7 @@ export default function RapportsPointagePage() {
             </div>
             <h2 className="text-2xl font-bold text-slate-900 mb-3">Accès Restreint</h2>
             <p className="text-slate-600">
-              Cette page est réservée aux administrateurs RH uniquement.
+              Votre profil ne dispose pas du droit de consulter les pointages.
             </p>
           </CardContent>
         </Card>
