@@ -69,7 +69,6 @@ const EMPTY_ROW = { localite: "", departement: "", nom: "", email: "" };
 // Tuiles : Administration (services centraux, repli, niveaux 2 et 3) puis un bureau par tuile
 const ADMIN = "__admin__";
 const OTHER = "__other__";
-const ADMIN_DEPTS = ["direction_generale", "administratif_financier"];
 const properName = (s) => String(s || "").toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 
 // Bureaux et départements : référentiels déjà définis dans le code (fiche employé)
@@ -245,7 +244,7 @@ export default function WorkflowValidatorsManager() {
 
   // Rangement d'une ligne de niveau 1 : services centraux et repli → Administration ; sinon son bureau
   const groupOf = (row) => {
-    if (ADMIN_DEPTS.includes(row.departement) || row.localite === "__default__") return ADMIN;
+    if (row.localite === "__default__") return ADMIN;
     const b = BUREAUX.find((x) => sameKey(x, row.localite));
     return b || (row.localite ? OTHER : "");
   };
@@ -489,7 +488,7 @@ export default function WorkflowValidatorsManager() {
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {rowsOf(ADMIN).map(renderL1)}
         </div>
-        <button onClick={() => addRow({ localite: "ABIDJAN", departement: "administratif_financier" })} style={{ ...ghostBtnStyle, marginTop: 12 }}>+ Ajouter un validateur</button>
+        <button onClick={() => addRow({ localite: BUREAUX[0] || "", departement: DEPARTEMENT_OPTIONS[0]?.value || "" })} style={{ ...ghostBtnStyle, marginTop: 12 }}>+ Ajouter un validateur</button>
       </div>
 
       <div style={{ marginBottom: 26 }}>
