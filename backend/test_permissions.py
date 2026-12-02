@@ -56,6 +56,51 @@ class PermissionTests(unittest.TestCase):
             self.assertEqual(rh.patch("/api/entities/Employee/"+ab.json()["id"],
                 json={"first_name":"Malicious"}).status_code,403)
 
+    def test_employee_referentials_come_only_from_administration(self):
+        suffix=uuid.uuid4().hex[:8]
+        grade="rh_refs_"+suffix
+        mail="rh-refs-"+suffix+"@example.invalid"
+        office_a="CITRAT_ABJ_"+suffix
+        office_b="CITRAT_BKE_"+suffix
+        with TestClient(app,base_url="https://testserver") as admin, TestClient(app,base_url="https://testserver") as manager:
+            self.assertEqual(admin.post("/api/auth/login",json={
+                "email":os.environ["ADMIN_EMAIL"],"password":os.environ["ADMIN_PASSWORD"]}).status_code,200)
+            a=admin.post("/api/entities/OfficeTerminal",json={"office_name":office_a,"code":"REF_A_"+suffix,"email":"a-"+mail})
+            b=admin.post("/api/entities/OfficeTerminal",json={"office_name":office_b,"code":"REF_B_"+suffix,"email":"b-"+mail})
+            self.assertEqual(a.status_code,200,a.text)
+            self.assertEqual(b.status_code,200,b.text)
+            dep=admin.post("/api/entities/Department",json={
+                "value":"topo_"+suffix,"label":"Topographie "+suffix,"office_id":a.json()["id"]})
+            self.assertEqual(dep.status_code,200,dep.text)
+            other=admin.post("/api/entities/Department",json={
+                "value":"bathy_"+suffix,"label":"Bathymétrie "+suffix,"office_id":b.json()["id"]})
+            self.assertEqual(other.status_code,200,other.text)
+            p=admin.post("/api/entities/AccessProfile",json={
+                "profile_id":grade,"name":"Gestionnaire RH","apps":["rhcgesn"],
+                "permissions":{"rhcgesn":{"employees":{"view":True,"scope":"office"}}}})
+            self.assertEqual(p.status_code,200,p.text)
+            uid=str(uuid.uuid4())
+            with db() as c:
+                c.execute("""INSERT INTO users (id,email,name,password_hash,role,profile_json,account_status)
+                             VALUES (?,?,?,?,?,?,?)""",
+                    (uid,mail,"Gestionnaire RH",hash_pw("ReferencePassword2026!"),"user",
+                     __import__("json").dumps({"grade":grade,"office":office_a}),"active"))
+            self.assertEqual(manager.post("/api/auth/login",json={"email":mail,
+                "password":"ReferencePassword2026!"}).status_code,200)
+            self.assertEqual(manager.post("/api/auth/consent",json={"version":"1"}).status_code,200)
+            result=manager.get("/api/rh/referentials")
+            self.assertEqual(result.status_code,200,result.text)
+            data=result.json()
+            self.assertIn(office_a,[o["office_name"] for o in data["offices"]])
+            self.assertNotIn(office_b,[o["office_name"] for o in data["offices"]])
+            self.assertIn("topo_"+suffix,[d["value"] for d in data["departments"]])
+            self.assertNotIn("bathy_"+suffix,[d["value"] for d in data["departments"]])
+            self.assertTrue(all("email" not in o and "gestionnaires" not in o
+                                for o in data["offices"]))
+            all_refs=admin.get("/api/rh/referentials")
+            self.assertEqual(all_refs.status_code,200,all_refs.text)
+            self.assertIn(office_b,[o["office_name"] for o in all_refs.json()["offices"]])
+
     def test_denial_by_default_and_office_isolation(self):
         suffix=uuid.uuid4().hex[:9]
         profile_id="limited_"+suffix
