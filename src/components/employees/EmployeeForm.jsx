@@ -74,11 +74,7 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
     } else {
       generateEmployeeCode();
     }
-    // Stagiaires du Grand Projet & Développement: Pointage non requis par défaut
-    if (formData.internship_type && formData.department === "grand_projet_developpement") {
-      setFormData(prev => ({ ...prev, attendance_status: "Actif - Pointage non requis" }));
-    }
-  }, [formData.internship_type, formData.department, formData.contract_type]);
+  }, [formData.contract_type]);
 
   // Auto-calculer contract_end_date si CDD/CDDTI et hire_date renseignée mais contract_end_date vide
   useEffect(() => {
@@ -105,19 +101,19 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
         return;
       }
 
-      // Extract numeric parts from employee codes (e.g., SN001 -> 1, SN002 -> 2)
+      // Numérotation CITRAT des nouvelles fiches ; anciens codes conservés sans changement.
       const codes = employees
         .map(emp => emp.employee_code)
         .filter(code => code && /^SN\d+$/.test(code))
-        .map(code => parseInt(code.replace('SN', ''), 10))
+        .map(code => parseInt(code.replace('CIT', ''), 10))
         .filter(num => !isNaN(num));
       
       // Find the highest number and increment
       const maxCode = codes.length > 0 ? Math.max(...codes) : 0;
       const nextCode = maxCode + 1;
       
-      // Format as SN + 3-digit number (e.g., SN001, SN012, SN123)
-      const newCode = `SN${String(nextCode).padStart(3, '0')}`;
+      // Format CIT001, CIT002, etc.
+      const newCode = `CIT${String(nextCode).padStart(3, '0')}`;
       
       setFormData(prev => ({ ...prev, employee_code: newCode }));
     } catch (error) {
@@ -390,7 +386,7 @@ export default function EmployeeForm({ employee, onSave, onCancel, onDelete }) {
                       onChange={(e) => setFormData({...formData, employee_code: e.target.value})}
                       required
                       className="border-2 rounded-xl h-11 md:h-12"
-                      placeholder="Ex: SN001"
+                      placeholder="Ex : CIT001"
                     />
                   </div>
                   <div className="space-y-2">
