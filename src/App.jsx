@@ -52,7 +52,6 @@ const RapportsPointage = lazy(() => import('@/pages/RapportsPointage'));
 const ReglementationMenu = lazy(() => import('@/pages/ReglementationMenu'));
 const LeavePolicies = lazy(() => import('@/pages/LeavePolicies'));
 const MissionsHistory = lazy(() => import('@/pages/MissionsHistory'));
-const ReglementInterieur = lazy(() => import('@/pages/ReglementInterieur'));
 const Reglementation = lazy(() => import('@/pages/Reglementation'));
 const ReportingSync = lazy(() => import('@/pages/ReportingSync'));
 const AbsencesConges = lazy(() => import('@/pages/AbsencesConges'));
@@ -221,7 +220,7 @@ const AuthenticatedApp = () => {
           <Route path="/rh/Pointage" element={<Pointage />} />
           <Route path="/rh/LeavePolicies" element={<LeavePolicies />} />
           <Route path="/rh/MissionsHistory" element={<MissionsHistory />} />
-          <Route path="/rh/ReglementInterieur" element={<ReglementInterieur />} />
+          <Route path="/rh/ReglementInterieur" element={<Navigate to="/rh/ReglementationMenu" replace />} />
           <Route path="/rh/Reglementation" element={<Reglementation />} />
         </Route>
       </Route>
