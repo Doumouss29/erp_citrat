@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import PortalReturnButton from "@/components/cgesn/PortalReturnButton";
 import { canAccessRh } from "@/lib/rhAccess";
+import { loadRhRights, hasRhRight, hasRhManagement } from "@/lib/rhPermissions";
 import { isExternalUser, RH_PAGES_HIDDEN_FOR_EXTERNALS } from "@/lib/externalAccess";
 import { loadWorkflowValidators, resolveUserWorkflowLevel } from "@/lib/workflowValidators";
 import useAppTheme from "@/hooks/useAppTheme";
@@ -28,6 +29,7 @@ export default function Layout({ children, currentPageName }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [employeeProfile, setEmployeeProfile] = useState(null);
+  const [rhRights, setRhRights] = useState({});
   const [employeeLookupError, setEmployeeLookupError] = useState(null);
   const [workflowValidators, setWorkflowValidators] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -74,6 +76,14 @@ export default function Layout({ children, currentPageName }) {
       const office = isOfficeAccount(user.email);
       setIsOffice(office);
       setCurrentUser(user);
+      if (!office) {
+        try {
+          setRhRights(await loadRhRights(user));
+        } catch (permissionsError) {
+          console.error("Chargement des habilitations RH impossible", permissionsError);
+          setRhRights({}); // Refus par défaut
+        }
+      }
       if (office) {
         setLoading(false);
         return;
@@ -116,12 +126,13 @@ export default function Layout({ children, currentPageName }) {
     setLoading(false);
   };
 
-  const isHR = canAccessRh(currentUser);
+  const isHR = canAccessRh(currentUser) || hasRhManagement(rhRights);
 
   // Vérifier si l'utilisateur est validateur (e-mails configurés dans l'Administration)
   const isValidator = () => {
     if (!currentUser) return false;
-    if (isHR) return true;
+    if (hasRhRight(rhRights, "leave", "approve")) return true;
+    if (isHR && currentUser?.role === "admin") return true;
     // Validateurs Niveau 1, RH (Niveau 2) et DG (Niveau 3)
     return !!resolveUserWorkflowLevel(workflowValidators, currentUser);
   };
@@ -295,13 +306,24 @@ export default function Layout({ children, currentPageName }) {
   // affichées dès que le compte est relié à une fiche employé, super administrateur compris.
   const hidePersonal = !employeeProfile;
   const externalHidden = isExternalUser(currentUser) ? ["AbsencesConges", "Calendrier", "DeclarationActivite"].map((page) => createPageUrl(page)) : [];
-  const visibleItems = navigationItems.filter(item =>
-    !externalHidden.includes(item.url) &&
-    !(hidePersonal && item.personal) &&
-    (item.showForAll || (item.requiresAdmin && isHR) || (item.requiresValidator && isValidator()))
-  );
+  const pageRights = {
+    Dashboard: ["employees","view"],
+    GestionPersonnel: ["employees","view"],
+    RapportsPointage: ["time","view"],
+    ReportingSync: ["reports","view"],
+    Validation: ["leave","view"],
+  };
+  const visibleItems = navigationItems.filter(item => {
+    if (externalHidden.includes(item.url) || (hidePersonal && item.personal)) return false;
+    if (item.personal) return true;
+    const page = item.url?.split("/").pop()?.split("?")[0];
+    const [module, action] = pageRights[page] || [];
+    if (!module) return false;
+    return hasRhRight(rhRights,module,action) ||
+      (page === "Validation" && isValidator());
+  });
 
-  const canSwitchSpace = !!employeeProfile && visibleItems.some(item => !item.personal);
+  const canSwitchSpace = visibleItems.some(item => !item.personal) && visibleItems.some(item => item.personal);
   // Entrées du menu officiel : espace personnel, puis « Espace RH » (pastille RH)
   const menuItems = visibleItems.filter(item => !canSwitchSpace || (navSpace === "personal" ? item.personal : !item.personal)).map((item) => ({
     title: item.title,
