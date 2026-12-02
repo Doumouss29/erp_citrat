@@ -352,7 +352,8 @@ def my_rh_employee(current=Depends(account_user)):
     personal_fields=('email','first_name','last_name','phone','office','department',
                      'bureau_id','employee_code','position','rh_status','is_active',
                      'attendance_status','portal_grade','portal_user_id','user_id',
-                     'hire_date','contract_type','work_mode','photo_url')
+                     'hire_date','contract_type','work_mode','photo_url',
+                     'remaining_year_days','remaining_december_days','absence_days_used')
     return {'id':record_id,**{key:emp[key] for key in personal_fields if key in emp}}
 
 @app.get('/api/rh/team-calendar')
