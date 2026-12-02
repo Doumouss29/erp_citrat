@@ -79,9 +79,10 @@ export default function ValidationPage() {
   // Les nouveaux profils RH peuvent consulter les demandes de leur bureau même
   // sans faire partie des validateurs historiques. Les décisions restent liées
   // au workflow serveur et à une habilitation explicite.
-  const validationLevel = configuredLevel || (hasRhRight(rhRights,"leave","view") ? "read_only" : null);
+  const canView = hasRhRight(rhRights,"leave","view");
+  const validationLevel = configuredLevel || (canView ? "scoped_rh" : null);
   const readOnly = isReadOnlyValidator(validators, currentUser) ||
-    !configuredLevel || !hasRhRight(rhRights,"leave","approve");
+    !hasRhRight(rhRights,"leave","approve");
 
   const isOwnRequest = (item) => {
     const me = norm(currentUser?.email);
@@ -89,8 +90,8 @@ export default function ValidationPage() {
   };
 
   const isAwaitingMe = (item) => {
-    if (!PENDING_STATUSES.includes(item.status) || !validationLevel) return false;
-    if (validationLevel === "admin" || validationLevel === "read_only") return true;
+    if (![...PENDING_STATUSES,"pending_review"].includes(item.status) || !validationLevel) return false;
+    if (["admin","read_only","scoped_rh"].includes(validationLevel)) return true;
     return item.status === `pending_${validationLevel}`;
   };
 
