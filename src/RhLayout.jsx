@@ -18,7 +18,7 @@ import { canAccessRh } from "@/lib/rhAccess";
 import { isExternalUser, RH_PAGES_HIDDEN_FOR_EXTERNALS } from "@/lib/externalAccess";
 import { loadWorkflowValidators, resolveUserWorkflowLevel } from "@/lib/workflowValidators";
 import useAppTheme from "@/hooks/useAppTheme";
-import { getMe, getEmployees } from "@/lib/rhSession";
+import { getMe, getEmployees, getOwnRhEmployee } from "@/lib/rhSession";
 
 export default function Layout({ children, currentPageName }) {
   // Thème RH (aussi pour les écrans hors coquille : chargement, Pointage, profil en attente)
@@ -28,6 +28,7 @@ export default function Layout({ children, currentPageName }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [employeeProfile, setEmployeeProfile] = useState(null);
+  const [employeeLookupError, setEmployeeLookupError] = useState(null);
   const [workflowValidators, setWorkflowValidators] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isOffice, setIsOffice] = useState(false);
@@ -85,24 +86,26 @@ export default function Layout({ children, currentPageName }) {
         console.error("Error loading workflow validators:", validatorError);
       }
 
-      // Vérifier si l'utilisateur non-admin a un profil employé
-      // IMPORTANT : limite explicite à 500 (le SDK plafonne à 50 par défaut)
-      // sinon, au-delà de 50 employés, certains restent bloqués sur l'écran
-      // "profil en cours de configuration".
-      // Fiche employé chargée pour tous (y compris les administrateurs) : un admin
-      // sans fiche (ex. super administrateur) ne voit pas les pages personnelles.
-      {
-        try {
-          const allEmployees = await getEmployees();
-          const employeeData = allEmployees.find(emp =>
-            emp.email?.toLowerCase() === user.email?.toLowerCase() ||
-            (!!user.employee_code && emp.employee_code === user.employee_code)
-          ) || null;
-          setEmployeeProfile(employeeData);
-        } catch (employeeError) {
-          console.error("Error loading employee profile:", employeeError);
-          setEmployeeProfile(null);
-        }
+      // Un agent lit uniquement sa fiche RH personnelle, pas l'annuaire entier.
+      // Les administrateurs conservent l'ancienne recherche dans l'annuaire.
+      try {
+        const employeeData = user.role === "admin"
+          ? (await getEmployees()).find(emp =>
+              emp.portal_user_id === user.id ||
+              emp.email?.toLowerCase() === user.email?.toLowerCase() ||
+              (!!user.employee_code && emp.employee_code === user.employee_code)
+            ) || null
+          : await getOwnRhEmployee();
+        setEmployeeProfile(employeeData);
+        setEmployeeLookupError(null);
+      } catch (employeeError) {
+        console.error("RH employee lookup:", employeeError);
+        setEmployeeProfile(null);
+        setEmployeeLookupError(employeeError?.status === 404
+          ? "missing"
+          : employeeError?.status === 409
+            ? "ambiguous"
+            : "unavailable");
       }
     } catch (error) {
       // Session absente ou expirée (ex. après une déconnexion) : retour à la connexion
@@ -162,14 +165,20 @@ export default function Layout({ children, currentPageName }) {
             </div>
             <h2 className="text-2xl font-bold text-slate-900 mb-3">Bienvenue !</h2>
             <p className="text-slate-600 mb-6">
-              Votre compte a été créé avec succès. Votre profil employé est en cours de configuration par le service RH.
+              {employeeLookupError === "missing"
+                ? "Votre compte est actif, mais aucune fiche RH n'y est encore associée. Demandez à l'administrateur d'utiliser « Créer / synchroniser fiche RH » depuis Administration → Inscriptions."
+                : employeeLookupError === "ambiguous"
+                  ? "Plusieurs fiches RH correspondent à votre compte. L'administrateur doit vérifier et corriger le rattachement."
+                  : employeeLookupError === "unavailable"
+                    ? "Impossible de vérifier votre fiche RH pour le moment. Vérifiez vos droits ou contactez l'administrateur."
+                    : "Votre fiche RH est en cours de configuration."}
             </p>
             <div className="bg-blue-50 rounded-xl p-4 border border-blue-200 mb-6">
               <p className="text-sm font-semibold text-slate-700 mb-1">Email du compte:</p>
               <p className="text-blue-700 font-mono">{currentUser?.email}</p>
             </div>
             <p className="text-sm text-slate-500 mb-6">
-              Vous recevrez une notification dès que votre profil sera activé. En attendant, vous pouvez retourner au portail.
+              Votre compte portail est déjà activé. La vérification de votre fiche RH est indépendante de l'activation du compte.
             </p>
             <Link
               to="/portail"
