@@ -127,6 +127,7 @@ export default function Administration() {
   const [profiles, setProfiles] = useState([]);
   const [newProfileName, setNewProfileName] = useState("");
   const [creatingProfile, setCreatingProfile] = useState(false);
+  const [newProfileStaff, setNewProfileStaff] = useState(false);
   const [profilesLoading, setProfilesLoading] = useState(false);
   const [profilesError, setProfilesError] = useState(null);
   const [userSearch, setUserSearch] = useState("");
@@ -247,6 +248,17 @@ export default function Administration() {
     if (isAdmin) loadProfiles();
   }, [isAdmin]);
 
+  const setStaffProfile = async (profile, checked) => {
+    setProfilesError(null);
+    try {
+      await base44.entities.AccessProfile.update(profile.id, { is_staff: checked });
+      invalidateProfiles();
+      await loadProfiles();
+    } catch (error) {
+      setProfilesError(error?.message || "Modification de la catégorie du profil impossible.");
+    }
+  };
+
   const createAccessProfile = async () => {
     const name = newProfileName.trim();
     if (!name || creatingProfile) return;
@@ -259,9 +271,10 @@ export default function Administration() {
     setCreatingProfile(true);
     setProfilesError(null);
     try {
-      await base44.entities.AccessProfile.create({ profile_id, name, description: "", apps: [], order: profiles.length + 1 });
+      await base44.entities.AccessProfile.create({ profile_id, name, description: "", apps: [], is_staff: newProfileStaff, order: profiles.length + 1 });
       invalidateProfiles();
       setNewProfileName("");
+      setNewProfileStaff(false);
       await loadProfiles();
     } catch (err) {
       setProfilesError(err?.message || "Création du profil impossible.");
@@ -1128,6 +1141,10 @@ export default function Administration() {
                       {creatingProfile ? "Création…" : "+ Créer un profil"}
                     </button>
                   </div>
+                  <label style={{display:"flex",alignItems:"center",gap:9,fontSize:12,marginBottom:15,color:"#081F69",fontWeight:600}}>
+                    <input type="checkbox" checked={newProfileStaff} onChange={(e)=>setNewProfileStaff(e.target.checked)} />
+                    Personnel interne : créer une fiche RH automatiquement à l'approbation
+                  </label>
                   {!profilesLoading && profiles.length === 0 && (
                     <div style={{ background: "#F3F8FC", color: "#23416b", padding: 16, borderRadius: 10, marginBottom: 16 }}>
                       Aucun profil configuré pour ce client. Créez votre premier profil ci-dessus.
@@ -1214,6 +1231,12 @@ export default function Administration() {
                                 );
                               })}
                             </div>
+                            {!p.isExternalGroup && p.id && p.profile_id !== "administration" && (
+                              <label style={{display:"flex",gap:9,alignItems:"center",marginTop:16,fontSize:12,color:"#081F69",fontWeight:600}}>
+                                <input type="checkbox" checked={p.is_staff === true} onChange={(e)=>setStaffProfile(p,e.target.checked)} />
+                                Profil de personnel interne (fiche RH automatique)
+                              </label>
+                            )}
                             {!p.isExternalGroup && p.id && p.profile_id !== "administration" && (
                               <ProfilePermissionsEditor profile={p} onSaved={loadProfiles} />
                             )}
