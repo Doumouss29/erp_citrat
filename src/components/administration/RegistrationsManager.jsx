@@ -45,6 +45,18 @@ export default function RegistrationsManager() {
     }catch(e){setError(e.message||"Erreur de traitement");}
     finally{setBusy(null);}
   };
+  const syncHr=async(u)=>{
+    setBusy(u.id);setError("");setNotice("");
+    try{
+      const result=await base44.onboarding.syncEmployee(u.id);
+      setNotice(result.created
+        ? "Fiche RH créée et reliée au compte. Le service RH peut la compléter."
+        : "Fiche RH existante reliée et informations communes synchronisées.");
+      await reload();
+    }catch(error){setError(error?.message||"Synchronisation RH impossible");}
+    finally{setBusy(null);}
+  };
+
   const setStatus=async(u)=>{
     const next=u.account_status==="suspended"?"active":"suspended";
     if(!window.confirm(next==="suspended"?"Suspendre ce compte et fermer ses sessions ?":"Réactiver ce compte ?"))return;
@@ -100,6 +112,10 @@ export default function RegistrationsManager() {
           <div style={{fontSize:12,color:"#64748B"}}>{u.email} · {u.role==="admin"?"Administrateur":"Utilisateur"} · {u.account_status==="suspended"?"Suspendu":"Actif"}</div>
         </div>
         {u.role!=="admin"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          {u.account_status!=="suspended" && profiles.find(p=>p.profile_id===u.grade)?.is_staff === true && (
+            <button type="button" disabled={busy===u.id} style={{...btn,background:"#EAF0F9",color:"#0C3D85"}}
+              onClick={()=>syncHr(u)}>Créer / synchroniser fiche RH</button>
+          )}
           <button type="button" style={{...btn,background:"#EAF0F9",color:"#0C3D85"}} onClick={()=>setEditingExceptions(editingExceptions===u.id?null:u.id)}>
             {editingExceptions===u.id?"Fermer les restrictions":"Restreindre les droits"}
           </button>
