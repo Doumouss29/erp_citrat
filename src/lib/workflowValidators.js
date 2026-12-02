@@ -80,9 +80,17 @@ function coerce(value) {
 
 // Configuration brute (avec l'id du record) telle qu'enregistrée.
 export async function fetchWorkflowValidatorsConfig() {
-  const list = await base44.entities.ConfigurationApp.filter({ cle: WORKFLOW_VALIDATORS_KEY });
-  const record = (list && list[0]) || null;
-  return { id: record ? record.id : null, value: coerce(record ? record.valeur : null) };
+  try {
+    const list = await base44.entities.ConfigurationApp.filter({ cle: WORKFLOW_VALIDATORS_KEY });
+    const record = (list && list[0]) || null;
+    return { id: record ? record.id : null, value: coerce(record ? record.valeur : null) };
+  } catch (error) {
+    if (error?.status !== 403) throw error;
+    // Le service RH a le droit de consulter la configuration, sans accès
+    // en lecture générale à l'entité ConfigurationApp (admin uniquement).
+    const { value } = await base44.rh.workflowValidators();
+    return { id: null, value: coerce(value) };
+  }
 }
 
 // Enregistre les validateurs (réservé aux administrateurs via la RLS de ConfigurationApp).
@@ -137,7 +145,6 @@ export function isLevel1Validator(validators, user) {
 }
 
 export function isReadOnlyValidator(validators, user) {
-  if (isRhAssistant(user)) return true;
   const email = normalize(user?.email);
   if (!email) return false;
   return ((validators && validators.read_only) || []).some((e) => e && normalize(e.email) === email);
@@ -158,7 +165,6 @@ export function resolveUserWorkflowLevel(validators, user) {
   if (!user) return null;
   if (user.role === "admin") return "admin";
   // Assistante RH : voit toutes les demandes, sans aucun droit de décision.
-  if (isRhAssistant(user)) return "read_only";
   const email = normalize(user.email);
   if (!email) return null;
   const l2 = getLevel2Validator(validators);
