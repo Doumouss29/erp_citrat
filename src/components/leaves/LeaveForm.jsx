@@ -28,11 +28,11 @@ export default function LeaveForm({ employees, currentUser, onSubmit, onCancel }
     e.employee_code === currentUser?.employee_code
   );
 
-  const availableYearDays = currentEmployee?.remaining_year_days ?? 15;
-  const availableDecemberDays = currentEmployee?.remaining_december_days ?? 15;
+  const availableYearDays = currentEmployee?.remaining_year_days ?? null;
+  const availableDecemberDays = currentEmployee?.remaining_december_days ?? null;
 
-  const yearDaysExhausted = availableYearDays <= 0;
-  const decemberDaysExhausted = availableDecemberDays <= 0;
+  const yearDaysExhausted = availableYearDays !== null && availableYearDays <= 0;
+  const decemberDaysExhausted = availableDecemberDays !== null && availableDecemberDays <= 0;
 
   // Calculer le nombre de jours calendaires (JC)
   const calendarDays = formData.start_date && formData.end_date 
@@ -68,16 +68,16 @@ export default function LeaveForm({ employees, currentUser, onSubmit, onCancel }
       if (calendarDays > 15) {
         return "Les congés individuels sont limités à 15 jours calendaires (JC) maximum.";
       }
-      if (calendarDays > availableYearDays) {
-        return `Vous demandez ${calendarDays} JC mais vous n'avez que ${availableYearDays} JC disponibles pour les congés individuels.`;
+      if (availableYearDays !== null && calendarDays > availableYearDays) {
+        return `Vous demandez ${calendarDays} JC mais vous n'avez que ${availableYearDays ?? 'À définir'} JC disponibles pour les congés individuels.`;
       }
     } else if (formData.leave_period === "collectif") {
       // Congés collectifs : Décembre uniquement (15 JC imposés)
       if (!isCollectiveLeavePeriod(formData.start_date) || !isCollectiveLeavePeriod(formData.end_date)) {
         return "Les congés collectifs doivent être posés en Décembre uniquement.";
       }
-      if (calendarDays > availableDecemberDays) {
-        return `Vous demandez ${calendarDays} JC mais vous n'avez que ${availableDecemberDays} JC disponibles pour Décembre.`;
+      if (availableDecemberDays !== null && calendarDays > availableDecemberDays) {
+        return `Vous demandez ${calendarDays} JC mais vous n'avez que ${availableDecemberDays ?? 'À définir'} JC disponibles pour Décembre.`;
       }
     }
 
@@ -232,7 +232,7 @@ export default function LeaveForm({ employees, currentUser, onSubmit, onCancel }
                     </div>
                   </div>
                   <div className="mb-3 flex items-baseline gap-2">
-                    <div className="text-4xl font-bold text-blue-600">{availableYearDays}</div>
+                    <div className="text-4xl font-bold text-blue-600">{availableYearDays ?? 'À définir'}</div>
                     <div className="text-sm text-slate-600">/ 15 jours calendaires</div>
                   </div>
                   <div className="flex items-start gap-2 pt-3 border-t border-blue-200">
@@ -256,7 +256,7 @@ export default function LeaveForm({ employees, currentUser, onSubmit, onCancel }
                     </div>
                   </div>
                   <div className="mb-3 flex items-baseline gap-2">
-                    <div className="text-4xl font-bold text-purple-600">{availableDecemberDays}</div>
+                    <div className="text-4xl font-bold text-purple-600">{availableDecemberDays ?? 'À définir'}</div>
                     <div className="text-sm text-slate-600">/ 15 jours calendaires</div>
                   </div>
                   <div className="flex items-start gap-2 pt-3 border-t border-purple-200">
@@ -313,7 +313,7 @@ export default function LeaveForm({ employees, currentUser, onSubmit, onCancel }
                     <div className="flex items-center justify-between w-full">
                       <span>Congés individuels (Jan-Nov)</span>
                       <span className={`ml-4 font-semibold ${yearDaysExhausted ? 'text-red-600' : 'text-blue-600'}`}>
-                        {availableYearDays} JC
+                        {availableYearDays ?? 'À définir'} JC
                       </span>
                     </div>
                   </SelectItem>
@@ -321,7 +321,7 @@ export default function LeaveForm({ employees, currentUser, onSubmit, onCancel }
                     <div className="flex items-center justify-between w-full">
                       <span>Congé collectif (Décembre)</span>
                       <span className={`ml-4 font-semibold ${decemberDaysExhausted ? 'text-red-600' : 'text-purple-600'}`}>
-                        {availableDecemberDays} JC
+                        {availableDecemberDays ?? 'À définir'} JC
                       </span>
                     </div>
                   </SelectItem>
