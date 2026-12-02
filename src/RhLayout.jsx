@@ -126,13 +126,13 @@ export default function Layout({ children, currentPageName }) {
     setLoading(false);
   };
 
-  const isHR = canAccessRh(currentUser) || hasRhManagement(rhRights);
+  const isHR = currentUser?.role === "admin" || hasRhManagement(rhRights);
 
   // Vérifier si l'utilisateur est validateur (e-mails configurés dans l'Administration)
   const isValidator = () => {
     if (!currentUser) return false;
     if (hasRhRight(rhRights, "leave", "approve")) return true;
-    if (isHR && currentUser?.role === "admin") return true;
+    if (currentUser?.role === "admin") return true;
     // Validateurs Niveau 1, RH (Niveau 2) et DG (Niveau 3)
     return !!resolveUserWorkflowLevel(workflowValidators, currentUser);
   };
