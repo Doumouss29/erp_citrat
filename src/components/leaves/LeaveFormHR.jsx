@@ -24,8 +24,8 @@ export default function LeaveFormHR({ employees, initialEmployeeId, onClose, onS
 
   const selectedEmployee = employees.find(e => e.id === selectedEmployeeId);
 
-  const availableYearDays = selectedEmployee?.remaining_year_days ?? 15;
-  const availableDecemberDays = selectedEmployee?.remaining_december_days ?? 15;
+  const availableYearDays = selectedEmployee?.remaining_year_days ?? null;
+  const availableDecemberDays = selectedEmployee?.remaining_december_days ?? null;
 
   const calendarDays = formData.start_date && formData.end_date
     ? calculateCalendarDays(formData.start_date, formData.end_date)
@@ -44,13 +44,13 @@ export default function LeaveFormHR({ employees, initialEmployeeId, onClose, onS
     if (formData.leave_period === "individuel") {
       if (!isIndividualLeavePeriod(formData.start_date) || !isIndividualLeavePeriod(formData.end_date))
         return "Les congés individuels doivent être posés entre Janvier et Novembre.";
-      if (calendarDays > availableYearDays)
-        return `Solde insuffisant : ${availableYearDays} JC disponibles, ${calendarDays} JC demandés.`;
+      if (availableYearDays !== null && calendarDays > availableYearDays)
+        return `Solde insuffisant : ${availableYearDays ?? 'À définir'} JC disponibles, ${calendarDays} JC demandés.`;
     } else if (formData.leave_period === "collectif") {
       if (!isCollectiveLeavePeriod(formData.start_date) || !isCollectiveLeavePeriod(formData.end_date))
         return "Les congés collectifs doivent être posés en Décembre.";
-      if (calendarDays > availableDecemberDays)
-        return `Solde insuffisant : ${availableDecemberDays} JC disponibles, ${calendarDays} JC demandés.`;
+      if (availableDecemberDays !== null && calendarDays > availableDecemberDays)
+        return `Solde insuffisant : ${availableDecemberDays ?? 'À définir'} JC disponibles, ${calendarDays} JC demandés.`;
     }
     return null;
   };
@@ -142,11 +142,11 @@ export default function LeaveFormHR({ employees, initialEmployeeId, onClose, onS
               {selectedEmployee && (
                 <div className="grid grid-cols-2 gap-2 p-2.5 bg-[#F2F7F8] rounded-xl border border-[#D8E5E8]">
                   <div className="text-center">
-                    <div className="text-xl font-semibold text-[#0C3D85]">{availableYearDays}</div>
+                    <div className="text-xl font-semibold text-[#0C3D85]">{availableYearDays ?? 'À définir'}</div>
                     <div className="text-xs text-slate-600">JC Individuels restants</div>
                   </div>
                   <div className="text-center">
-                    <div className="text-xl font-semibold text-[#0C3D85]">{availableDecemberDays}</div>
+                    <div className="text-xl font-semibold text-[#0C3D85]">{availableDecemberDays ?? 'À définir'}</div>
                     <div className="text-xs text-slate-600">JC Collectifs restants</div>
                   </div>
                 </div>
