@@ -291,6 +291,44 @@ def audit_access(c, actor, subject, action):
     c.execute("INSERT INTO access_events VALUES (?,?,?,?,?)",
               (str(uuid.uuid4()),actor,subject,action,datetime.now(timezone.utc).isoformat()))
 
+# Espace personnel RH : accès direct à sa propre fiche, indépendamment du
+# droit de consulter l'annuaire des salariés. Jamais de liste de collègues ici.
+@app.get('/api/rh/my-employee')
+def my_rh_employee(current=Depends(account_user)):
+    if current['role'] != 'admin':
+        if current.get('consentement_version') != '1':
+            raise HTTPException(403, 'Notice de confidentialité à accepter')
+        grade = current.get('grade')
+        with db() as c:
+            profile_rows=c.execute("SELECT payload FROM records WHERE entity='AccessProfile'").fetchall()
+        access_profiles=[json.loads(row['payload']) for row in profile_rows]
+        profile=next((p for p in access_profiles if p.get('profile_id')==grade),None)
+        if not profile or 'rhcgesn' not in (profile.get('apps') or []):
+            raise HTTPException(403,'Application RH non attribuée')
+    with db() as c:
+        rows=c.execute("SELECT id,payload FROM records WHERE entity='Employee'").fetchall()
+    linked=[]
+    email_matches=[]
+    for row in rows:
+        emp=json.loads(row['payload'])
+        if emp.get('portal_user_id')==current['id']:
+            linked.append((row['id'],emp))
+        elif not emp.get('portal_user_id') and str(emp.get('email') or '').strip().lower()==current['email'].strip().lower():
+            email_matches.append((row['id'],emp))
+    matches=linked or email_matches
+    if len(matches)>1:
+        raise HTTPException(409,'Plusieurs fiches RH correspondantes : contactez l’administrateur')
+    if not matches:
+        raise HTTPException(404,'Fiche RH non encore associée : demandez à l’administrateur de synchroniser votre compte')
+    record_id,emp=matches[0]
+    # Seuls les champs de la fiche personnelle nécessaires aux écrans employés
+    # sont accessibles : pas de documents de carrière ni de notes RH internes.
+    personal_fields=('email','first_name','last_name','phone','office','department',
+                     'bureau_id','employee_code','position','rh_status','is_active',
+                     'attendance_status','portal_grade','portal_user_id','user_id',
+                     'hire_date','contract_type','work_mode','photo_url')
+    return {'id':record_id,**{key:emp[key] for key in personal_fields if key in emp}}
+
 @app.get('/api/permissions/catalog')
 def permission_catalog(current=Depends(account_user)):
     return public_catalog()
