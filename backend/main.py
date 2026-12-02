@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from fastapi import FastAPI, Request, Response, HTTPException, Depends, Body
 from fastapi.responses import JSONResponse
 from backend.permissions import public_catalog, validate_permissions, validate_denials, may, require_record, within_scope, ENTITY_MODULE, resolve_rule
+from backend.hr_link import sync_user_from_db
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('DATA_DIR', '/data'))
@@ -170,6 +171,10 @@ def update_me(data:dict=Body(...),current=Depends(account_user)):
         merged = {**json.loads(row['profile_json'] or '{}'), **profile}
         c.execute('UPDATE users SET name=?,profile_json=? WHERE id=?',
                   (name.strip() if name is not None else row['name'],json.dumps(merged,ensure_ascii=False),current['id']))
+        try:
+            sync_user_from_db(c,current['id'],create_if_missing=False)
+        except ValueError as exc:
+            raise HTTPException(409,str(exc)) from exc
     return {**current,**merged,'name':name.strip() if name is not None else row['name']}
 
 @app.post('/api/auth/consent')
@@ -250,6 +255,11 @@ def admin_update_user(uid:str, changes:dict=Body(...),current=Depends(user)):
         name=changes.get('name',row['name'])
         c.execute('UPDATE users SET name=?,role=?,profile_json=? WHERE id=?',
                   (name,new_role,json.dumps(profile,ensure_ascii=False),uid))
+        if new_role=='user':
+            try:
+                sync_user_from_db(c,uid)
+            except ValueError as exc:
+                raise HTTPException(409,str(exc)) from exc
         if new_role!=row['role']:
             c.execute('DELETE FROM sessions WHERE user_id=?',(uid,))
         if 'role' in changes or 'grade' in changes or 'access' in changes or 'permission_denials' in changes:
@@ -313,6 +323,8 @@ def scoped_list(name,current,query=None,sort='-created_date',limit=100,skip=0):
 
 def validated_payload(name,data,existing=None):
     if not isinstance(data,dict): raise HTTPException(422,"Objet JSON attendu")
+    if name=='AccessProfile' and 'is_staff' in data and type(data['is_staff']) is not bool:
+        raise HTTPException(422,'La catégorie Personnel interne doit être un booléen')
     if name=='AccessProfile' and 'permissions' in data:
         data={**data,'permissions':validate_permissions(data['permissions'])}
     if name=='AccessProfile' and 'apps' in data:
@@ -455,5 +467,9 @@ def function_placeholder(name:str, data:dict=Body(default={}), current=Depends(u
             profile.update(changes)
             c.execute('UPDATE users SET profile_json=? WHERE id=?',
                       (json.dumps(profile,ensure_ascii=False),uid))
+            try:
+                sync_user_from_db(c,uid)
+            except ValueError as exc:
+                raise HTTPException(409,str(exc)) from exc
         return {'data':{'updated':True,'user_id':uid,**changes}}
     raise HTTPException(501,f'Backend function {name} has not been migrated')
