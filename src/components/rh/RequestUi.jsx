@@ -7,7 +7,7 @@ import { getLevel2Validator, getLevel3Validator } from "@/lib/workflowValidators
 import { safeUrl } from "@/lib/safeUrl";
 
 // Éléments visuels communs aux pages de validation et aux pages Congés / Absences des agents.
-export const PENDING_STATUSES = ["pending_level1", "pending_level2", "pending_level3"];
+export const PENDING_STATUSES = ["pending_level1", "pending_level2", "pending_level3", "pending_review"];
 
 const ABSENCE_LABELS = {
   maladie: "Maladie",
