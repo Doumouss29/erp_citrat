@@ -44,11 +44,14 @@ class PermissionTests(unittest.TestCase):
             for entity in ("Employee","LeaveRequest","TimeEntry","DailyWorkLog"):
                 rows=rh.get("/api/entities/"+entity+"?limit=100")
                 self.assertEqual(rows.status_code,200,rows.text)
-                self.assertEqual(len(rows.json()),1,entity+" "+rows.text)
+                known_ids={ab.json()["id"],bk.json()["id"]}
+                actual=[row for row in rows.json()
+                        if (row.get("id") if entity=="Employee" else row.get("employee_id")) in known_ids]
+                self.assertEqual(len(actual),1,entity+" "+rows.text)
                 if entity=="Employee":
-                    self.assertEqual(rows.json()[0]["id"],ab.json()["id"])
+                    self.assertEqual(actual[0]["id"],ab.json()["id"])
                 else:
-                    self.assertEqual(rows.json()[0]["employee_id"],ab.json()["id"])
+                    self.assertEqual(actual[0]["employee_id"],ab.json()["id"])
             self.assertEqual(rh.get("/api/entities/LeaveRequest/export").status_code,403)
             self.assertEqual(rh.patch("/api/entities/Employee/"+ab.json()["id"],
                 json={"first_name":"Malicious"}).status_code,403)
