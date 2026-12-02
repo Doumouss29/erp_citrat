@@ -45,7 +45,17 @@ export const getMe = (options) => meCache.get(options);
 export const invalidateMe = () => meCache.invalidate();
 
 /** Fiche RH du compte courant, fournie sans lecture de l'annuaire complet. */
-export const getOwnRhEmployee = () => base44.rh.myEmployee();
+export const getOwnRhEmployee = async () => {
+  try {
+    return await base44.rh.myEmployee();
+  } catch (error) {
+    if (error?.status !== 404) throw error;
+    // Un ancien compte Personnel interne peut ne pas avoir de fiche Employee.
+    // Une seule tentative atomique et idempotente côté FastAPI ; pas de retry en boucle.
+    await base44.rh.ensureMyEmployee();
+    return base44.rh.myEmployee();
+  }
+};
 
 /** Tous les employés (jusqu'à 1000), partagés entre les pages. Ne pas modifier le tableau renvoyé. */
 export const getEmployees = (options) => employeesCache.get(options).then((list) => list || []);
