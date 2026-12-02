@@ -1,3 +1,4 @@
+import { useRhReferentials } from "@/lib/useRhReferentials";
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Card, CardContent } from "@/components/ui/card";
@@ -36,6 +37,7 @@ import { getEmployees, getMe, getOwnRhEmployee, invalidateEmployees } from "@/li
 
 export default function ProfilPage() {
   const [currentUser, setCurrentUser] = useState(null);
+  const { departments, departmentLabels, loading: departmentLoading, error: departmentError } = useRhReferentials();
   const [employee, setEmployee] = useState(null);
   const [formations, setFormations] = useState([]);
   const [evaluations, setEvaluations] = useState([]);
@@ -231,12 +233,6 @@ export default function ProfilPage() {
     );
   }
 
-  const departmentLabels = {
-    administratif_financier: "Administratif et Financier",
-    technique: "Technique",
-    grand_projet_developpement: "Grand Projet et Développement",
-    logistique: "Logistique"
-  };
 
   const formatPosition = (position) => {
     if (!position) return "";
