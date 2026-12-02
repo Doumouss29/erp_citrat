@@ -17,6 +17,21 @@ services:
       timeout: 5s
       retries: 3
 
+  notification-worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    command: ["python", "-m", "backend.notification_worker"]
+    depends_on:
+      api:
+        condition: service_healthy
+    env_file: .env
+    volumes:
+      - sqlite_data:/data
+    networks:
+      - internal
+
   web:
     build:
       context: .
