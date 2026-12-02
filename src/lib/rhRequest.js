@@ -24,8 +24,16 @@ async function callRhRequest(payload) {
   return data;
 }
 
+const USER_INPUT_FIELDS = new Set([
+  "start_date","end_date","reason","leave_type","leave_period","absence_type",
+  "deduct_from_leave","is_urgent","justification_url","justification_file_url"
+]);
 export async function submitRhRequest(kind, data, employeeId) {
-  const result = await callRhRequest({ action: 'submit', kind, data, ...(employeeId ? { for_employee_id: employeeId } : {}) });
+  // Les anciens formulaires Base44 transmettent également identité, total_days,
+  // statuts et approbateurs. Ces champs sont ignorés côté client ET fixés côté API.
+  const input = Object.fromEntries(Object.entries(data || {}).filter(([key]) => USER_INPUT_FIELDS.has(key)));
+  const result = await callRhRequest({ action: 'submit', kind, data:input,
+    ...(employeeId ? { for_employee_id: employeeId } : {}) });
   return result.record;
 }
 
